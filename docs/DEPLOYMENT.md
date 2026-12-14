@@ -2,6 +2,10 @@
 
 Julkaisukohde on ainoastaan `recipebox-v21`, projekti `recipebox-517714` ja alue `europe-north1`. GitHub-PR tai merge ei yksin julkaise palvelua. Älä käytä V2.0:n ensijulkaisuskriptiä. Älä poista `recipebox-v2`-palvelun IAP-suojausta.
 
+## Ensimmäisen V2.1-julkaisun seuranta
+
+Hyväksytty lähde: `c1723a3414806c946082bbe0474a9aea0616c6d2`. [Main CI](https://github.com/MiroKur/K-ytt-liittym-projekti/actions/runs/49399949461) onnistui toisella yrityksellä. Tekijä käynnisti `scripts/deploy-v21.sh`-skriptin Cloud Shellissä ja vahvisti julkaisun. Validointi ja lähteiden lähetys onnistuivat; Cloud Build `4d2b01bc-42b5-45f3-beb4-0de1b19d9567` aloitti Docker-koonnin. Lopullista revisiota, liikenteen siirtoa tai palvelun URL-osoitetta ei vielä vahvistettu. Firebase-konsolin kuvien perusteella sähköposti-, Google- ja Anonymous-kirjautuminen sekä App Checkin Fraud Defense (entinen reCAPTCHA Enterprise) -rekisteröinti on määritetty. Runtime-tilin `roles/firebaseauth.viewer` vahvistettiin IAM-tulosteesta. Ennakoitu palvelun verkkotunnus lisättiin Authenticationin sallittuihin verkkotunnuksiin; tarkista todellinen osoite julkaisun valmistuttua myös Fraud Defense -avaimelta. Avaimia tai tunnistetietoja ei sisällytetä raporttiin. Käyttäjäprofiilien luonti ja oikeat pilvitestit on vielä vahvistettava.
+
 ## Ennen hyväksyntää
 
 1. Varmista [Firebase-asetukset](AUTHENTICATION.md), [tilit](USER_MANAGEMENT.md), suljetut Firestore-säännöt ja nimetty `recipebox`-kanta (Native, eur3). Tarkista [IAM](SECURITY.md) ja keskeneräiset kustannuspäätökset. Resurssien tai oikeuksien muutos ja julkaisu vaativat erillisen hyväksynnän.
