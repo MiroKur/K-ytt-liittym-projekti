@@ -18,6 +18,8 @@ node server/index.js
 
 ### Cloud Shell olemassa oleville resursseille
 
+Cloud Run käyttää olemassa olevaa palvelutiliä `recipebox-runtime@recipebox-517714.iam.gserviceaccount.com`. Julkaisijalla pitää olla siihen `iam.serviceAccounts.actAs`-oikeus.
+
 Käytä [Cloud Shell -komentotiedostoa](docs/cloud-shell.sh) puhtaassa kloonissa. Suorita vaiheet yksitellen. Tarkista ensin aktiivinen tili, Firestore Native -kannan sijainti, palvelutilin roolit ja mahdollinen aiempi palvelu. Projektin IAM-listasta puuttuvat esimerkiksi ryhmän kautta perityt oikeudet. Tarkista myös Cloud Buildin rakennustilin `roles/run.builder`. [Tarkemmat oikeudet ja testaus](docs/DEPLOYMENT.md).
 
 ```bash

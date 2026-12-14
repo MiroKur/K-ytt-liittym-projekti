@@ -4,7 +4,7 @@ set -euo pipefail
 project=recipebox-517714
 region=europe-north1
 service=recipebox-v2
-runtime="recipebox-run@$project.iam.gserviceaccount.com"
+runtime="recipebox-runtime@$project.iam.gserviceaccount.com"
 cloud() { gcloud "$@" --project="$project"; }
 number=$(cloud projects describe "$project" --format='value(projectNumber)')
 [[ $number =~ ^[0-9]+$ ]]
