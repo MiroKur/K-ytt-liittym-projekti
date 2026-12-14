@@ -1,10 +1,10 @@
 # RecipeBox V2.1 – kirjautuminen ja henkilökohtaiset suosikit
 
-**Jatkokehitysversio.** V2.0 on esittelyvideon ja [alkuperäisen loppuraportin](docs/FINAL_REPORT.md) kurssiversio. V2.1 lisää sähköposti- ja salasanakirjautumisen Firebase Authenticationilla. Vanha pilvilinkki avaa V2.0:n. V2.1:n erillisen palvelun osoite vahvistetaan julkaisun jälkeen.
+**Jatkokehitysversio.** V2.0 on esittelyvideon ja [alkuperäisen loppuraportin](docs/FINAL_REPORT.md) kurssiversio. V2.1 tukee Firebase Authenticationin sähköposti-, Google- ja vierailijakirjautumista. Vanha pilvilinkki avaa V2.0:n. V2.1:n erillisen palvelun osoite vahvistetaan julkaisun jälkeen.
 
 <img src="docs/screenshots/v21/login.png" width="270" alt="RecipeBoxin kirjautumissivu ja tieto kurssin yhteisestä kiintiöstä">
 
-Paikallinen näkymä Authentication-emulaattorilla. Kirjaudu ylläpitäjältä saadulla tilillä. Yläpalkki näyttää roolin ja jäljellä olevat AI-haut. Omistaja voi käyttää 100 ja kukin testitili 25 hakua Suomen vuorokaudessa. Yhteinen enimmäismäärä on oletuksena 125. Samalla tilillä käyttäjät jakavat myös suosikit.
+Kuva on paikallisesta Auth-emulaattorista. Uusi käyttäjä vahvistaa sähköpostinsa ennen pilvisuosikkeja ja AI-hakuja. Vierailija voi selata reseptejä ja tallentaa suosikkeja selaimeen. Vierailijoiden AI on oletuksena suljettu. Päivän 125 hausta 100 on varattu omistajalle. Muut tilit jakavat 25 hakua. AI vaatii Firebase App Checkin ja reCAPTCHA Enterprisen. Tilin tietosuojavalikossa voi jättää poistopyynnön.
 
 - [Kirjautuminen ja Firebase Console](docs/AUTHENTICATION.md) · [Käyttäjien hyväksyntä ja sulkeminen](docs/USER_MANAGEMENT.md) · [AI-kiintiöt](docs/AI_QUOTAS.md)
 - [Julkaisu erilliseen recipebox-v21-palveluun](docs/DEPLOYMENT.md) · [Testaus](docs/TESTING.md) · [Tietoturva](docs/SECURITY.md)

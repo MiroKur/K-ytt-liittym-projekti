@@ -8,7 +8,7 @@ import { Firestore } from "@google-cloud/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { initializeApp } from "firebase-admin/app";
 import { chromium, expect } from "@playwright/test";
-import { limits, profileId, quotaService } from "../server/firebase.js";
+import { limits, profileId, quotaService, policy } from "../server/firebase.js";
 import { createApp } from "../server/app.js";
 
 // Testi ei koskaan käytä oikeaa Firebase-projektia eikä pilven tunnuksia.
@@ -85,7 +85,7 @@ test("Firebase-tilit, käytöstä poisto, peruutus ja palvelimen uudelleenkäynn
   t.after(stop);
   const a = await account("owner"),
     b = await account("tester");
-  assert.equal((await call(await account())).status, 403);
+  assert.equal((await call(await account())).status, 428);
   assert.equal((await call({ token: "invalid" })).status, 401);
   const [h, p] = a.token.split(".");
   const payload = JSON.parse(Buffer.from(p, "base64url"));
@@ -123,7 +123,7 @@ test("25, 100 ja yhteinen 125, rinnakkaiset varaukset sekä uusi vuorokausi", as
   await db.collection("recipeboxUsage").doc("2400-03-07").delete();
   await db.collection("recipeboxUsage").doc("2400-03-08").delete();
   let now = new Date(Date.UTC(2400, 2, 7, 9));
-  const quota = quotaService(db, 125, () => now);
+  const quota = quotaService(db, policy({ AI_PER_MINUTE: 200 }), () => now);
   const a = await account("owner"),
     b = await account("tester"),
     c = await account("tester");
@@ -170,7 +170,7 @@ test("Mallivirhe kuluttaa varauksen eikä uusinta käynnistä toista kutsua", as
   assert.equal((await send()).status, 502);
   assert.equal((await send()).status, 409);
   assert.equal(calls, 1);
-  assert.equal((await quotaService(db, 125)(user.id)).remaining, 24);
+  assert.equal((await quotaService(db, 125)(user.id)).personalRemaining, 24);
 });
 
 test("Kirjautuminen, kentät, istunto, uloskirjautuminen ja tilinvaihto", async (t) => {
@@ -239,4 +239,126 @@ test("Kirjautuminen, kentät, istunto, uloskirjautuminen ja tilinvaihto", async 
   await page.getByRole("link", { name: /Suosikit/ }).click();
   await expect(page.getByText("Ei vielä suosikkeja")).toBeVisible();
   await expect(page.getByText("Oma testipasta")).toHaveCount(0);
+});
+
+test("Uusien tilien ja vaihtuvien vierastunnusten yhteinen raja suojaa omistajaa", async () => {
+  const now = new Date("2401-04-04T12:00:00Z");
+  await db.collection("recipeboxUsage").doc("2401-04-04").delete();
+  assert.throws(() => policy({ AI_GUEST_DAILY_LIMIT: 11 }));
+  const guest = profileId(randomUUID());
+  const reserve = quotaService(
+    db,
+    policy({
+      AI_SHARED_DAILY_LIMIT: 2,
+      ALLOW_GUEST_AI: "true",
+      AI_PER_MINUTE: 2,
+    }),
+    () => now,
+  );
+  const disabled = quotaService(db, 125, () => now);
+  assert.equal((await disabled(guest, randomUUID(), "guest")).remaining, 0);
+  const owner = await account("owner");
+  const user = await account("user");
+  assert.equal((await reserve(guest, randomUUID(), "guest")).limit, 10);
+  assert.ok((await reserve(user.id, randomUUID(), "user")).reserved);
+  assert.equal(
+    (await reserve(profileId(randomUUID()), randomUUID(), "guest"))
+      .sharedRemaining,
+    0,
+  );
+  assert.equal(
+    (await reserve((await account("user")).id, randomUUID(), "user"))
+      .personalRemaining,
+    25,
+  );
+  assert.equal(
+    (await reserve(owner.id, randomUUID(), "owner")).throttled,
+    true,
+  );
+  now.setMinutes(now.getMinutes() + 2);
+  assert.equal((await reserve(owner.id, randomUUID(), "owner")).remaining, 99);
+});
+
+test("Rekisteröinti, vahvistus, Google-linkitys ja anonyymi istunto", async (t) => {
+  await start();
+  t.after(stop);
+  const browser = await chromium.launch({
+    executablePath: process.env.RECIPEBOX_CHROMIUM_EXECUTABLE || undefined,
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    ignoreHTTPSErrors: process.env.EMULATOR_PROXY_TLS === "true",
+    viewport: { width: 390, height: 844 },
+  });
+  page.setDefaultTimeout(9000);
+  await page.goto(url);
+  await page.context().route("https://www.themealdb.com/**", (r) => r.abort());
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Jatka vierailijana");
+  await expect(page.getByText("Vierailija", { exact: true })).toBeVisible();
+  assert.equal(
+    await page.evaluate(async () => (await fetch("/api/favorites")).status),
+    401,
+  );
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "recipebox.guest.favorites",
+      JSON.stringify([{ id: "52771", name: "Vieraspasta", image: "" }]),
+    ),
+  );
+  await page.reload();
+  await page.getByRole("link", { name: /Suosikit/ }).click();
+  await expect(page.getByText("Vieraspasta", { exact: true })).toBeVisible();
+  await click("Kirjaudu ulos");
+  const email = randomUUID() + "@example.test",
+    password = randomUUID();
+  await click("Luo tili");
+  await page.locator("#email").fill(email);
+  await page.locator("#password").fill(password);
+  await click("Luo tili");
+  await expect(
+    page.getByText("Vahvista sähköposti", { exact: true }),
+  ).toBeVisible();
+  const user = await auth.getUserByEmail(email);
+  const ref = db.collection("recipeboxProfiles").doc(profileId(user.uid));
+  assert.equal((await ref.get()).exists, false);
+  await auth.updateUser(user.uid, { emailVerified: true });
+  await click("Tarkista vahvistus");
+  await expect(page.getByText("Käyttäjä", { exact: true })).toBeVisible();
+  assert.equal((await ref.get()).get("role"), "user");
+  await page.getByText("Yhdistä Google-tili", { exact: true }).click();
+  await page.locator("[name=secret]").fill(password);
+  const popupPromise = page.waitForEvent("popup");
+  await click("Vahvista ja yhdistä");
+  const popup = await popupPromise;
+  popup.setDefaultTimeout(15000);
+  await popup.locator("#add-account-button").click();
+  await popup.locator("#autogen-button").click();
+  const googleEmail = await popup.locator("#email-input").inputValue();
+  await popup.locator("#sign-in").click();
+  await expect(page.getByText("Google ja sähköposti yhdistetty")).toBeVisible({
+    timeout: 12000,
+  });
+  assert.equal((await auth.getUser(user.uid)).providerData.length, 2);
+  await click("Kirjaudu ulos");
+  const next = page.waitForEvent("popup");
+  await click("Jatka Google-tilillä");
+  const google = await next;
+  await google.getByText(googleEmail, { exact: true }).click();
+  await expect(page.getByText("Käyttäjä", { exact: true })).toBeVisible({
+    timeout: 12000,
+  });
+  await page.getByText("Tietosuoja ja tietojen poisto").click();
+  page.once("dialog", (d) => d.accept());
+  await click("Pyydä tietojeni poistamista");
+  await expect(page.getByText(/Pyyntö tallennettu/)).toBeVisible();
+  assert.ok(
+    (
+      await db
+        .collection("recipeboxDeletionRequests")
+        .doc(profileId(user.uid))
+        .get()
+    ).exists,
+  );
 });

@@ -3,8 +3,9 @@
 | Pyyntö | Vastaus |
 | --- | --- |
 | `GET /api/config` | Julkinen tunnistustapa ja Firebase-tilassa Web SDK:n rajattu konfiguraatio. |
-| `GET /api/me` | Suojattu Firebase-tilassa. Kentät `day`, `role`, `limit` ja `remaining`. |
-| `POST /api/recommendations` | Vaatii Firebase-tilassa lisäksi `Idempotency-Key`-otsakkeen, arvona UUID. Sama kuitti tuottaa 409 ja päivä- tai prosessiraja 429. |
+| `POST /api/deletion-request` | Firebase-istunnon oma poistopyyntö, 202. |
+| `GET /api/me` | Suojattu Firebase-tilassa. Kentät `day`, `role`, `limit`, `personalRemaining`, `sharedRemaining`, `enabled` ja käytettävissä oleva `remaining`. |
+| `POST /api/recommendations` | Vaatii Firebase-tilassa App Check -tunnisteen otsakkeessa `X-Firebase-AppCheck` (virhe 412) sekä `Idempotency-Key`-otsakkeen, arvona UUID. Sama kuitti tuottaa 409 ja päivä- tai prosessiraja 429. |
 
 Käytä `Authorization: Bearer <ID-token>` kaikissa suojatuissa pyynnöissä, myös tilakyselyssä. 401 tarkoittaa puuttuvaa, virheellistä tai peruutettua istuntoa. 403 voi tarkoittaa myös puuttuvaa hyväksyntää, käytöstä poistettua tiliä tai vanhaa omistajatarkistusta. Suosikkien `owner` on tarkistusarvo. Se ei korvaa kirjautumista. `google`-kenttä erottaa pilveen tunnistetun käyttäjän paikallisesta evästeistunnosta.
 

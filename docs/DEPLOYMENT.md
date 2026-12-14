@@ -8,9 +8,18 @@ Julkaisukohde on ainoastaan `recipebox-v21`, projekti `recipebox-517714` ja alue
 2. Tarkista julkaisutilin Cloud Run -julkaisuoikeudet, oikeus muuttaa invoker-tarkistusta, palvelutilin käyttöoikeus (`iam.serviceAccounts.actAs`), lähdekoonnin oikeudet ja rakennustilin `roles/run.builder`. Käytä erillistä rakennusidentiteettiä. Tarkista organisaation julkisen pääsyn rajoitukset.
 3. Suojaa main. Vaadi pull request, katselmointi sekä RecipeBox checks / test ja estä suorat ohitukset. Tarkista että CI sisältää emulaattorit ja kontin. Hyväksy vasta onnistunut mainin push-ajo. Kirjaa mahdollisen edellisen V2.1-revision nimi ja käyttöoikeudet.
 
+## App Check ennen V2.1-julkaisua
+
+1. Selvitä palvelun tuleva HTTPS-isäntänimi ja lisää se Firebase Authenticationin sallittuihin verkkotunnuksiin ja reCAPTCHA Enterprise -avaimelle. Ota hyväksynnän jälkeen käyttöön reCAPTCHA Enterprise API, luo verkkosivuston pisteytysavain ja rekisteröi sama avain Firebase Consolen App Check -kohdassa nykyiselle web-sovellukselle. Arvioi kustannukset ja tietosuoja ensin.
+2. Anna julkinen sivustoavain asetuksena `RECAPTCHA_SITE_KEY`. Pidä `ALLOW_GUEST_AI=false`. Tarkista Firestore-säännöt myös nimetyssä tietokannassa. Runtime tarvitsee tietokannan ja Vertex AI:n lisäksi `firebaseauth.users.get`-oikeuden. Tavallinen App Check -allekirjoituksen tarkistus käyttää julkisia avaimia. Sovelluksen käyttäjille ei anneta IAM-rooleja.
+3. Tarkista mittareista oikean sovelluksen liikenne, virheellisten tokenien esto ennen varausta ja vahvistusviestit. Arvioi Authenticationin App Check -pakotus erikseen sen saatavuuden mukaan. Sovellus tarkistaa Gemini-reitin itse. Tarkista Firebase Authin IP-kohtaiset luontirajat, sähköpostikiintiöt ja hälytykset. Suora rekisteröinti Firebaseen ei kulje Expressin kautta. App Check -tunniste voi toimia voimassaoloaikansa useasti. Pysyvät päivärajat ja UUID-kuitit rajaavat kustannuksia.
+4. Testaa erikseen tilien vaihtaminen, linkitys ja vierailijan tallennus. Varmista ennen mahdollista vierailija-AI:n avaamista, että uusien tunnusten luonti ei kierrä yhteistä rajaa. Tarkista vanhan IAP-palvelun käyttäjäluettelo, sillä sen haut eivät käytä uusia laskureita. Muutokset vanhaan palveluun vaativat erillisen hyväksynnän.
+
+[Web App Check](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider) · [Oman palvelimen tarkistus](https://firebase.google.com/docs/app-check/custom-resource-backend)
+
 ## Vaihtoehto A – Cloud Shell
 
-Käytä puhdasta kloonia. Tarkista täysi SHA GitHubista ennen ajoa. Skripti tarkistaa mainin kärjen ja juuri sen testituloksen julkisesta GitHub API:sta, pyytää Web API -avaimen piilotetulla syötteellä ja vaatii julkaisuvahvistuksen. Tarkistuksen tai API-yhteyden virhe pysäyttää julkaisun. Avainta ei tarvita koontiin.
+Käytä puhdasta kloonia. Tarkista täysi SHA GitHubista ennen ajoa. Skripti tarkistaa mainin kärjen ja juuri sen testituloksen julkisesta GitHub API:sta, pyytää reCAPTCHA Enterprise -sivustoavaimen sekä Web API -avaimen piilotetulla syötteellä ja vaatii julkaisuvahvistuksen. Tarkistuksen tai API-yhteyden virhe pysäyttää julkaisun. Avainta ei tarvita koontiin.
 
 ```bash
 git clone https://github.com/MiroKur/K-ytt-liittym-projekti.git recipebox-v21
@@ -34,7 +43,7 @@ Skripti asettaa koko ympäristömuuttujajoukon uudelleen. Tarkista mahdolliset m
 
 ## Vaihtoehto B – GitHub ja Cloud Build
 
-Luo vasta hyväksynnän jälkeen Cloud Build → Triggers → Connect repository -toiminnolla yhteys tähän GitHub-repoon. Valitse push-haaraksi täsmälleen `^main$`, asetustiedostoksi [cloudbuild-v21.yaml](../cloudbuild-v21.yaml) ja vaadi hyväksyntä. Lisää triggerin muuttuja `_FIREBASE_API_KEY`. Käytä vain Firebase Web -avainta. Älä kytke rinnalle suoraan julkaisevaa oletustriggeriä.
+Luo vasta hyväksynnän jälkeen Cloud Build → Triggers → Connect repository -toiminnolla yhteys tähän GitHub-repoon. Valitse push-haaraksi täsmälleen `^main$`, asetustiedostoksi [cloudbuild-v21.yaml](../cloudbuild-v21.yaml) ja vaadi hyväksyntä. Lisää triggerin muuttujat `_FIREBASE_API_KEY` ja `_RECAPTCHA_SITE_KEY`. Käytä vain Firebase Web -avainta. Älä kytke rinnalle suoraan julkaisevaa oletustriggeriä.
 
 Rajaa rakennustilin oikeudet tarvittavaan Artifact Registryn kirjoitukseen, lokien kirjoitukseen, V2.1-julkaisuun ja runtime-tilin käyttöön. Varmista olemassa oleva `cloud-run-source-deploy` alueella europe-north1. Triggeri ajaa koonnin ja Node-testit, rakentaa SHA-tunnisteellisen Docker-kuvan ja tarkistaa ennen julkaisua [saman commitin CI-tuloksen](../scripts/release-check.py). Epäonnistuminen voi jättää uuden kuvan rekisteriin. Se ei siirrä liikennettä. Hyväksy vain tarkistettu lähde ja rakennusohje.
 

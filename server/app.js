@@ -75,6 +75,8 @@ export function createApp({
   findMeals = searchMeals,
   runtime = { mode: "local" },
   quota,
+  verifyApp,
+  requestDeletion,
   timeoutMs = 25000,
 }) {
   const app = express();
@@ -100,12 +102,24 @@ export function createApp({
   if (quota)
     app.get("/api/me", async (req, res) => {
       try {
-        res.json(await quota(req.user.id));
+        if (req.user.unverified)
+          return failure(res, 428, "Vahvista sähköposti.");
+        res.json(await quota(req.user.id, undefined, req.user.role));
       } catch (e) {
         quotaError(res, e);
       }
     });
 
+  if (requestDeletion)
+    app.post("/api/deletion-request", async (req, res) => {
+      await requestDeletion(req.user.id);
+      res.sendStatus(202);
+    });
+  app.use("/api/favorites", (req, res, next) =>
+    req.user.role === "guest"
+      ? failure(res, 403, "Vierailijan suosikit tallennetaan selaimeen.")
+      : next(),
+  );
   if (store) app.use("/api/favorites", favoritesRouter(store));
   app.get("/api/recommendations/status", (req, res) => {
     res.json({ configured: Boolean(generate) });
@@ -133,6 +147,15 @@ export function createApp({
         !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(key ?? "")
       )
         return failure(res, 400, "Pyyntötunniste puuttuu tai on virheellinen.");
+      if (
+        runtime.mode === "firebase" &&
+        !(await verifyApp?.(req.get("X-Firebase-AppCheck")))
+      )
+        return failure(
+          res,
+          412,
+          "Sovelluksen varmennus epäonnistui. Päivitä sivu ja yritä uudelleen.",
+        );
       const now = Date.now();
       starts = starts.filter((time) => time > now - 60000);
       if (active >= 2 || starts.length >= 6)
@@ -151,12 +174,22 @@ export function createApp({
         if (quota) {
           let ticket;
           try {
-            ticket = await quota(req.user.id, key.toLowerCase());
+            ticket = await quota(req.user.id, key.toLowerCase(), req.user.role);
           } catch (e) {
             return quotaError(res, e);
           }
           if (ticket.duplicate)
             return failure(res, 409, "Tämä pyyntö on jo käsitelty.");
+          if (ticket.enabled === false)
+            return failure(
+              res,
+              429,
+              "Vierailijoiden AI-haut eivät ole käytössä.",
+            );
+          if (ticket.throttled)
+            return failure(res, 429, "Liian monta hakua. Odota minuutti.");
+          if (!ticket.reserved && ticket.sharedRemaining === 0)
+            return failure(res, 429, "Yhteinen AI-kiintiö on täynnä.");
           if (!ticket.reserved)
             return failure(
               res,

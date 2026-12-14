@@ -1,4 +1,4 @@
-import { api, refresh } from "../services/session";
+import { api, refresh, snapshot } from "../services/session";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useResource } from "../hooks/useResource";
@@ -55,6 +55,7 @@ function Ideas({ items }) {
 }
 
 export default function Recommendations({ session, onUpdate }) {
+  const profile = snapshot().profile;
   const status = useResource(checkStatus, []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -144,7 +145,12 @@ export default function Recommendations({ session, onUpdate }) {
           perustelee valintansa.
         </p>
       </div>
-      {status.status === "loading" ? (
+      {profile?.enabled === false ? (
+        <p>
+          Vierailijan AI-haut on poistettu käytöstä. Kirjaudu omalle tilillesi
+          käyttääksesi ruokaideoita.
+        </p>
+      ) : status.status === "loading" ? (
         <p role="status">Tarkistetaan palvelua…</p>
       ) : !status.data ? (
         <StatusMessage

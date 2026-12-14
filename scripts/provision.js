@@ -9,7 +9,7 @@ const uid = process.env.RECIPEBOX_UID?.trim();
 const projectId = "recipebox-517714";
 if (
   !uid ||
-  !Object.hasOwn(limits, role) ||
+  !["owner", "tester"].includes(role) ||
   !displayName?.trim() ||
   displayName.length > 80 ||
   (expiry && (!expiry.endsWith("Z") || !(Date.parse(expiry) > Date.now()))) ||

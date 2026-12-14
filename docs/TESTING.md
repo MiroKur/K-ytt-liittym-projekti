@@ -1,3 +1,9 @@
+# V2.1 – neljä roolia ja App Check
+
+Paikallinen tuotantokoonti, 25 yksikkötestiä, 20 Chromium-regressiota ja kuusi Firebase-integraatiotestiä läpäisivät. Auth-emulaattori simuloi Google-valintaa ja sähköpostin vahvistusta. Google-ikkunan gapi-kirjasto tarvitsee verkkoyhteyden. Paikallinen testiselain käytti välityspalvelimen vuoksi EMULATOR_PROXY_TLS=true-asetusta. App Check -tunnisteet simuloitiin. Tarkista erikseen tuotannon palautusviesti, reCAPTCHA, Google OAuth, laskutus ja pilvitallennus.
+
+## Aiempi tarkistus
+
 # V2.1 – testaus 14.12.2026
 
 Paikallinen tarkistus tehtiin kehityshaaraan `feature/firebase-auth`, sovelluskoodi `785fa9b`. Node 24.24.0, Java 21 ja Linux. Testeissä käytettiin demo-recipebox-projektia, väliaikaisia testitilejä ja nimettyä paikallista recipebox-kantaa. GitHubin [työnkulku](../.github/workflows/checks.yml) ajaa myös emulaattorit ja kontin.

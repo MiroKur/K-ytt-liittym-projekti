@@ -9,9 +9,9 @@ sequenceDiagram
     participant AI as Vertex AI
     UI->>API: Julkinen ajonaikainen asetus
     API-->>UI: Web SDK:n kentät
-    UI->>Auth: Sähköposti ja salasana
+    UI->>Auth: Sähköposti, Google tai vierailija
     Auth-->>UI: Istunto
-    UI->>API: ID-token ja pyyntötunniste
+    UI->>API: ID-token, App Check ja pyyntötunniste
     API->>Auth: Admin SDK tarkistaa tilin
     API->>DB: Hyväksyntä ja rooli
     alt Kelvollinen ruokaideahaku

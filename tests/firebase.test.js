@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import {
   firebaseIdentity,
+  appVerifier,
   approved,
   dayKey,
   Denied,
@@ -79,6 +80,7 @@ test("API vaatii Admin SDK:n hyväksynnän, peruutustarkistuksen ja hyväksytyn 
     identity,
     runtime: { mode: "firebase" },
     quota: async () => ({ reserved: false }),
+    verifyApp: async () => true,
     generate: async () => calls++,
   });
   const server = app.listen(0, "127.0.0.1");
@@ -120,7 +122,7 @@ test("API vaatii Admin SDK:n hyväksynnän, peruutustarkistuksen ja hyväksytyn 
     assert.doesNotMatch(await res.text(), /salainen/);
   }
   assert.equal((await call("user-disabled")).status, 403);
-  assert.equal((await call("valid")).status, 403);
+  assert.equal((await call("valid")).status, 428);
   profile = { enabled: true, role: "tester", dailyAiLimit: 25 };
   for (const extra of [
     { uid: "other" },
@@ -141,4 +143,88 @@ test("API vaatii Admin SDK:n hyväksynnän, peruutustarkistuksen ja hyväksytyn 
     429,
   );
   assert.equal(calls, 0);
+});
+
+test("Sovelluksen tunniste tarkistetaan ennen maksullista varausta", async (t) => {
+  let reserved = 0;
+  const verifyApp = appVerifier(
+    {
+      verifyToken: async (token) => {
+        if (token === "invalid") throw Error();
+        return { appId: token };
+      },
+    },
+    "app",
+  );
+  const app = createApp({
+    identity: async () => ({ role: "user", id: "u" }),
+    runtime: { mode: "firebase" },
+    verifyApp,
+    quota: async () => {
+      reserved++;
+      return { sharedRemaining: 0, personalRemaining: 25 };
+    },
+    generate: async () => assert.fail(),
+  });
+  const server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const send = (token) =>
+    fetch(
+      "http://127.0.0.1:" + server.address().port + "/api/recommendations",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": randomUUID(),
+          "X-Firebase-AppCheck": token,
+        },
+        body: JSON.stringify({ craving: "pasta" }),
+      },
+    );
+  for (const token of ["", "invalid", "other"])
+    assert.equal((await send(token)).status, 412);
+  assert.equal(reserved, 0);
+  const res = await send("app");
+  assert.equal(res.status, 429);
+  assert.match((await res.json()).error, /Yhteinen/);
+  assert.equal(reserved, 1);
+});
+
+test("Rooliväitteet, vieraan suosikkipyyntö ja varmentamaton tili", async (t) => {
+  let claims = {
+    uid: "id",
+    role: "owner",
+    firebase: { sign_in_provider: "anonymous" },
+  };
+  const identity = firebaseIdentity(
+    { verifyIdToken: async () => claims },
+    {
+      collection: () => ({
+        doc: () => ({
+          get: async () => ({ data: () => undefined }),
+          create: async (p) => assert.equal(p.role, "user"),
+        }),
+      }),
+    },
+  );
+  const req = { get: () => "Bearer test" };
+  assert.equal((await identity(req)).role, "guest");
+  const app = createApp({
+    identity,
+    runtime: { mode: "firebase" },
+    quota: async () => ({}),
+  });
+  const server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const url = "http://127.0.0.1:" + server.address().port + "/api/favorites";
+  assert.equal(
+    (await fetch(url, { headers: { Authorization: "Bearer test" } })).status,
+    403,
+  );
+  claims.firebase.sign_in_provider = "password";
+  await assert.rejects(identity(req), Denied);
+  claims.email_verified = true;
+  assert.equal((await identity(req)).role, "user");
 });

@@ -20,5 +20,6 @@ steps:
     entrypoint: bash
     env:
       - 'SOURCE_BRANCH=$BRANCH_NAME'
+      - 'RECAPTCHA_SITE_KEY=${_RECAPTCHA_SITE_KEY}'
       - 'FIREBASE_API_KEY=${_FIREBASE_API_KEY}'
     args: ['scripts/deploy-v21.sh', '$COMMIT_SHA', '--trigger']

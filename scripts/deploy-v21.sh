@@ -14,12 +14,14 @@ project=recipebox-517714
 service=recipebox-v21
 region=europe-north1
 if [[ "${2:-}" != --trigger ]]; then
+  read -rp "reCAPTCHA Enterprise site key: " RECAPTCHA_SITE_KEY
   read -rsp 'Firebase Web API key: ' FIREBASE_API_KEY
   echo
   read -rp "Julkaistaanko $sha julkiseen palveluun $service? Kirjoita JULKAISE: " approval
   [[ "$approval" == JULKAISE ]]
 fi
 [[ "${FIREBASE_API_KEY:-}" =~ ^[a-zA-Z0-9_-]{20,100}$ ]]
+[[ "${RECAPTCHA_SITE_KEY:-}" =~ ^[a-zA-Z0-9_-]{20,100}$ ]]
 envfile=$(mktemp)
 trap 'rm -f "$envfile"' EXIT
 cat > "$envfile" <<YAML
@@ -30,6 +32,10 @@ GOOGLE_CLOUD_PROJECT: "$project"
 GOOGLE_CLOUD_LOCATION: "global"
 GEMINI_MODEL: "gemini-3.5-flash"
 AI_GLOBAL_DAILY_LIMIT: "125"
+RECAPTCHA_SITE_KEY: "$RECAPTCHA_SITE_KEY"
+ALLOW_GUEST_AI: "false"
+AI_OWNER_RESERVE: "100"
+AI_SHARED_DAILY_LIMIT: "25"
 FIREBASE_AUTH_DOMAIN: "recipebox-517714.firebaseapp.com"
 FIREBASE_APP_ID: "1:1010930032595:web:d737da919e644c959d5926"
 FIREBASE_API_KEY: "$FIREBASE_API_KEY"
