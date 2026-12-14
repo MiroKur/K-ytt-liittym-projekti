@@ -8,7 +8,7 @@ RecipeBox on suomenkielinen, responsiivinen ruokareseptisovellus. Voit hakea res
 
 - Nimihaku ja kategoriavalinta ovat vaihtoehtoisia: uusi haku poistaa kategoriavalinnan ja kategorian valinta tyhjentää haun.
 - Reseptin kuva, nimi, ainesosat, määrät ja valmistusohje. Tarkat tiedot haetaan avattaessa myös kategoriatuloksista.
-- Suosikkien lisäys, poisto ja pysyvyys samalla selaimella. Tallennusvirhe ei estä käyttöä.
+- Suosikkien lisäys, poisto ja kertaluonteinen tuonti selaimesta. Paikallinen palvelin käyttää SQLitea ja Cloud Run Firestorea.
 - Lataus-, tyhjä- ja virhetilat sekä uudelleenyritys. Vanha verkkovastaus ei korvaa uutta hakua.
 - Suomenkielinen navigaatio, näppäimistökäyttö, näkyvät kohdistukset ja suosikkien saavutettava tilailmoitus.
 - **Ruokaideat** avaa näkymän ”Mitä minun tekee mieli?”. Kirjoita ruokatoive ja halutessasi valmistusaika, ainesosat, ruokavalio sekä lisätoive. Saat kolme perusteltua ideaa. Avaa löytynyt TheMealDB-resepti sen nimellä ja palaa ehdotuksiin ilman uutta Gemini-kutsua.
@@ -17,18 +17,22 @@ Ehdotukset ja lomake säilyvät Reactin muistissa sivun päivitykseen saakka. Ta
 
 ## Asennus ja käynnistys
 
-Tarvitset Node.js 22.12+ (suositus Node 24 LTS) ja npm:n. Kaikki komennot ajetaan projektin juuresta.
+Tarvitset Node.js 22.13+ (suositus Node 24 LTS) ja npm:n. Kaikki komennot ajetaan projektin juuresta.
 
 ```bash
 git clone https://github.com/MiroKur/K-ytt-liittym-projekti.git
 cd K-ytt-liittym-projekti
-git switch feature/gemini-recommendations
+git switch feature/persistent-favorites-cloud-run
 npm ci
 ```
 
+Käynnistä ensimmäisessä terminaalissa `npm run server` ja toisessa `npm run dev`. Avaa http://localhost:5173. Express kuuntelee oletuksena porttia 3001 ja Vite välittää /api-pyynnöt sille. Käytä paikallista kehityspalvelinta vain omalla koneella. SQLite toimii ilman Google-tunnuksia ja .env-tiedostoa. Haku ja kategoriat toimivat myös palvelimen ollessa pois käytöstä.
+
+Testaa yhden palvelun tuotantoversio ajamalla `npm run build` ja `npm run server`, avaa sitten http://localhost:3001. Jos muutat `PORT`-asetusta kehitystilassa, muuta myös Viten välityskohde. [Cloud Run, Google-kirjautuminen, IAM, varmistukset ja kustannukset](docs/DEPLOYMENT.md).
+
 ### Gemini ja Vertex AI
 
-Tavallinen reseptihaku, kategoriat ja suosikit toimivat komennolla `npm run dev` myös ilman palvelinta tai Google-tunnuksia. Ruokaideat ilmoittaa puuttuvasta palvelusta tai määrityksestä.
+Ruokaideat ilmoittaa puuttuvasta Gemini-määrityksestä. Ota ominaisuus käyttöön seuraavasti.
 
 1. Valitse Google Cloud -projekti, jossa Vertex AI API ja laskutus ovat käytössä. Tilillä on oltava oikeus mallin käyttöön (esimerkiksi Vertex AI User) sekä kiintiöprojektin käyttöön.
 2. Kopioi [.env.example](.env.example) nimelle `.env` ja täytä `GOOGLE_CLOUD_PROJECT` projektitunnuksella. Tarkista, että malli on saatavilla valitussa sijainnissa. `GOOGLE_CLOUD_LOCATION` on oletuksena `global` ja `GEMINI_MODEL` on `gemini-3.5-flash`.
@@ -39,7 +43,7 @@ gcloud auth application-default login
 gcloud auth application-default set-quota-project OMA_PROJEKTITUNNUS
 ```
 
-Käynnistä Express ensimmäisessä terminaalissa komennolla `npm run server` ja Vite toisessa komennolla `npm run dev`. Avaa Viten näyttämä osoite, yleensä http://localhost:5173/#/recommendations. Käynnistä Express uudelleen asetusten muuttamisen jälkeen. Vite välittää paikalliset ruokaideapyynnöt osoitteeseen `http://127.0.0.1:3001`. Sama välitys toimii paikallisesti myös komennoilla `npm run build` ja `npm run preview`. Pelkkä `dist/` ei sisällä palvelinta.
+Käynnistä Express uudelleen asetusten muuttamisen jälkeen ja avaa http://localhost:5173/#/recommendations.
 
 Palvelin käyttää `@google/genai`-kirjastoa ja ADC-tunnuksia. Säilytä tunnukset selaimen ja versionhallinnan ulkopuolella. Älä käytä Google-asetuksissa `VITE_`-etuliitettä. Lomakkeen lähetys välittää toiveet Vertex AI:lle ja voi aiheuttaa kustannuksia. TheMealDB saa hakusanaksi mallin ehdottaman englanninkielisen ruokalajin nimen.
 
@@ -71,7 +75,7 @@ src/
   hooks/         Suosikit ja peruttavat verkkopyynnöt
   styles/        Responsiivinen CSS
   main.jsx       React-juuri ja reititys
-server/          Express-rajapinta, Gemini ja TheMealDB-osumien tarkistus
+server/          Express, Google IAP, SQLite, Firestore, Gemini ja reseptien tarkistus
 tests/           Node-testit ja Playwright-käyttäjäpolut
 docs/            Alkuperäinen projektisuunnitelma ja toteutuksen seuranta
 ```
@@ -82,7 +86,21 @@ Palvelumoduuli `src/services/mealdb.js` käyttää virallisia V1-päätepisteit�
 
 API:n ehdot ja jatkojulkaisun tarkistus: [docs/API.md](docs/API.md). Datalähde näytetään myös käyttöliittymän alatunnisteessa. Hakua ei lähetetä jokaisella näppäinpainalluksella.
 
-Suosikit tallennetaan avaimeen `recipebox.favorites.v1` (ID, nimi ja kuvan URL). Ne ovat selain-, sivusto- ja laitekohtaisia eivätkä synkronoidu. Selaimen tietojen tyhjennys voi poistaa ne. Reseptien tarkat tiedot vaativat verkkoyhteyden. Viallisen sisällön lukeminen käsitellään turvallisesti; estetty kirjoitus säilyttää muutoksen muistissa vain käyttökerran ajan ja näyttää varoituksen. Usean välilehden samanaikaista muokkausta ei synkronoida.
+### Suosikit
+
+`STORAGE_BACKEND=sqlite` luo automaattisesti tiedoston `data/recipebox.sqlite3`. Satunnainen HttpOnly-eväste antaa pääsyn paikalliseen kokoelmaan vuoden ajan. Evästeen poistaminen tai vanheneminen katkaisee pääsyn. Käytä samaa selainprofiilia ja samaa isäntänimeä. Firestore-tilassa Google IAP tunnistaa käyttäjän jokaisella API-pyynnöllä, joten sama tili voi käyttää kokoelmaansa eri laitteilla. Paikallinen SQLite ja Firestore ovat eri kokoelmia.
+
+Avaa **Suosikit** alkuperäisessä selaimessa ja samassa osoitteessa (protokolla, isäntänimi ja portti). Jos avaimesta `recipebox.favorites.v1` löytyy aiempi kokoelma, valitse **Tuo suosikit**. Tuonti ei korvaa saman tunnisteen reseptiä eikä poista selaintietoja. Tuonnin jälkeen voit erikseen valita **Poista varmuuskopio** ja **Vahvista poisto**. Muuttunutta varmuuskopiota ei poisteta. Uusi Cloud Run -osoite ei voi lukea localhostin tai toisen verkkotunnuksen selaintietoja.
+
+| Reitti | Toiminta |
+| --- | --- |
+| `GET /api/favorites` | Palauttaa istunnon kokoelman, omistajan tarkistusarvon ja valinnaisen `?backup=<sha256>`-tuonnin tilan. |
+| `POST /api/favorites` | Tallentaa yhden kortin, esimerkiksi `{"id":"52771","name":"Spicy Arrabiata Penne","image":""}`. |
+| `DELETE /api/favorites/:id` | Poistaa vain nykyisen käyttäjän kortin. |
+| `POST /api/favorites/import` | Tuo yhden varmuuskopion kentistä `items` ja `digest` yhdessä tietokantatapahtumassa. |
+| `GET /healthz` | Tarkistaa palvelimen käynnissäolon ilman tietokanta- tai mallikutsua. |
+
+Kirjoituspyynnöt käyttävät saman istunnon GET-vastauksen `owner`-arvoa otsakkeessa `X-RecipeBox-Owner`. Palvelin johtaa omistajan aina itse tunnistetusta istunnosta. Väärä tarkistusarvo palauttaa 403. POST käyttää JSON-sisältöä. Yksittäisen reseptin tunnus on 1–16 numeroa, nimi enintään 300 merkkiä ja kuva tyhjä tai TheMealDB:n HTTPS-kuvaosoite.
 
 ## Testit
 
@@ -96,7 +114,7 @@ npx playwright install-deps chromium firefox
 npm run test:ui
 ```
 
-Node-testit käynnistävät rajapinnan tilapäiseen porttiin. Playwright käynnistää Viten. Testit käyttävät vakioituja vastauksia, joten Google-tunnuksia tai maksullisia mallikutsuja ei tarvita. Uudet testit kattavat syöterajat, tilakyselyn, mallivastauksen, virhetilat, kutsurajat, reseptien yhdistämisen ja näkymän mobiilikäytön. Ne kattavat pääpolun, tallennuksen, virhetilanteet, nopeat haut, näppäimistöhaun ja 390/768/1440 px näkymät. Oikea API on tarkistettava lisäksi erikseen. Aiemman MVP:n tulokset ja rajaukset löytyvät raportista [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
+Node-testit käynnistävät rajapinnan tilapäiseen porttiin. Playwright käynnistää Viten ja Expressin eristetyllä muistinvaraisella SQLite-kannalla portissa 5174. Testit kattavat myös käyttöoikeudet, palvelimen uudelleenkäynnistyksen ja varmuuskopion tuonnin. Firestore-emulaattorin erillinen testi on kuvattu [julkaisuohjeessa](docs/DEPLOYMENT.md). Testit käyttävät vakioituja vastauksia, joten Google-tunnuksia tai maksullisia mallikutsuja ei tarvita. Uudet testit kattavat syöterajat, tilakyselyn, mallivastauksen, virhetilat, kutsurajat, reseptien yhdistämisen ja näkymän mobiilikäytön. Ne kattavat pääpolun, tallennuksen, virhetilanteet, nopeat haut, näppäimistöhaun ja 390/768/1440 px näkymät. Oikea API on tarkistettava lisäksi erikseen. Aiemman MVP:n tulokset ja rajaukset löytyvät raportista [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
 
 ## Projektin linkit ja kurssitehtävät
 
