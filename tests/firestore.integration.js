@@ -8,7 +8,7 @@ test("Firestore-emulaattori säilyttää käyttäjärajat, tuonnin ja poistot", 
     process.env.FIRESTORE_EMULATOR_HOST || "",
     /^(127\.0\.0\.1|localhost):\d+$/,
   );
-  const opts = { projectId: "demo-recipebox" };
+  const opts = { projectId: "demo-recipebox", databaseId: "recipebox" };
   const a = randomUUID(),
     b = randomUUID(),
     digest = "c".repeat(64);

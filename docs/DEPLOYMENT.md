@@ -41,23 +41,32 @@ Aja toisessa terminaalissa `FIRESTORE_EMULATOR_HOST=127.0.0.1:8787 npm run test:
 
 ## 2. Valitse erillinen testikohde
 
-Käytä omaa laskutukseen liitettyä Google Cloud -testiprojektia. Näin testi ei käytä tuotannon Firestorea. Tarvitset ajantasaisen Google Cloud CLI:n ja oikeudet ottaa palvelut käyttöön, hallita IAM-rooleja sekä luoda tietokanta ja Cloud Run -palvelu. Käytä organisaation hyväksymää aluetta. Korvaa esimerkkiarvot Bash-istunnossa.
+Kohde on RecipeBox (`recipebox-517714`, organisaatio `mrmabe21-org`). Seuraavat tarkistukset lukevat asetuksia. Käytä omaa hyväksyttyä testaajan sähköpostiosoitetta.
 
 ```bash
 gcloud auth login
-export PROJECT_ID="OMA_TESTIPROJEKTI"
+export PROJECT_ID="recipebox-517714"
 export REGION="europe-north1"
-export SERVICE="recipebox-v2-test"
+export SERVICE="recipebox-v2"
 export TESTER="OMA_GOOGLE_SAHKOPOSTI"
 export MODEL="gemini-3.5-flash"
-export DB_ID="(default)"
+export DB_ID="recipebox"
 export RUNTIME_SA="recipebox-run@${PROJECT_ID}.iam.gserviceaccount.com"
 export PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
 export AUDIENCE="/projects/${PROJECT_NUMBER}/locations/${REGION}/services/${SERVICE}"
+gcloud projects describe "$PROJECT_ID" --format='yaml(projectId,name,parent)'
+gcloud services list --enabled --project "$PROJECT_ID"
+gcloud firestore databases list --project "$PROJECT_ID"
+gcloud run regions list --project "$PROJECT_ID"
+gcloud firestore locations list --project "$PROJECT_ID"
 gcloud run services list --project "$PROJECT_ID" --region "$REGION"
 ```
 
-Jos palvelun nimi on jo käytössä, valitse uusi nimi ja laske `AUDIENCE` uudelleen. Jos palveluluetteloa ei voi tarkistaa, selvitä käyttöoikeudet ennen julkaisua. `gcloud run deploy` päivittää samannimisen palvelun. Älä kohdista tätä komentoa tuotantoon.
+Jos palvelu tai tietokanta on jo olemassa, tarkista sen käyttötarkoitus, sijainti ja tyyppi ennen jatkamista. Keskeytä, jos kohde tai listauksen tulos jää epäselväksi. Varmista `europe-north1` kummankin palvelun alueluettelosta. Tarkista Vertex AI API:n tila yllä olevasta palveluluettelosta ja mallin saatavuus projektin Model Gardenissa. Google luettelee mallin nimellä [gemini-3.5-flash](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/3-5-flash). Jos malli ei ole projektin käytettävissä, kirjaa projektin tukema Flash-malli ja vaihda sekä paikallinen että julkaistava asetus ennen testausta.
+
+Aja ensin yksikkötestit. Kun paikallinen ADC toimii ja yksi mahdollisesti laskutettava kutsu on hyväksytty, käynnistä sovellus README:n ohjeella. Avaa Ruokaideat, syötä esimerkiksi ”lämmintä”, 30 minuuttia, ”porkkana, pavut, chili”, ”kasvis” ja ”mieto”. Lähetä kerran. Tarkista kolme suomenkielistä perustelua, ainesten käyttö ja mahdollisen reseptilinkin kohde. Kirjaa tulos ilman tunnuksia.
+
+Seuraavat käyttöönoton komennot muuttavat projektia. Suorita ne vasta resurssien, IAM-muutosten ja julkaisun hyväksynnän jälkeen. Ota käyttöön vain puuttuvat palvelut.
 
 ```bash
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com \
@@ -81,11 +90,11 @@ Luo ajonaikainen palvelutili kerran. Anna sille testiprojektissa tietokannan luk
 
 ```bash
 gcloud iam service-accounts create recipebox-run --project "$PROJECT_ID"
-for role in roles/datastore.user roles/aiplatform.user
-do
-  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
-    --member="serviceAccount:$RUNTIME_SA" --role="$role"
-done
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+  --member="serviceAccount:$RUNTIME_SA" --role=roles/datastore.user \
+  --condition="title=RecipeBoxDatabase,expression=resource.name == 'projects/$PROJECT_ID/databases/$DB_ID'"
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+  --member="serviceAccount:$RUNTIME_SA" --role=roles/aiplatform.user
 ```
 
 Julkaisijalle tarvitaan lähdekoodista julkaistaessa yleensä `roles/run.sourceDeveloper`, `roles/serviceusage.serviceUsageConsumer` ja ajonaikaiseen palvelutiliin `roles/iam.serviceAccountUser`. Cloud Buildin käyttämä rakennustili tarvitsee `roles/run.builder`. Tarkista rakennustili komennolla `gcloud builds get-default-service-account --project "$PROJECT_ID"`. IAM-sidosten asettaminen ja IAP:n käyttöönotto edellyttävät lisäksi ylläpitäjän oikeuksia. Älä anna rakennus- tai ylläpito-oikeuksia sovelluksen ajonaikaiselle tilille.

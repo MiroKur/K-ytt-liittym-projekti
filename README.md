@@ -34,14 +34,16 @@ Testaa yhden palvelun tuotantoversio ajamalla `npm run build` ja `npm run server
 
 Ruokaideat ilmoittaa puuttuvasta Gemini-määrityksestä. Ota ominaisuus käyttöön seuraavasti.
 
-1. Valitse Google Cloud -projekti, jossa Vertex AI API ja laskutus ovat käytössä. Tilillä on oltava oikeus mallin käyttöön (esimerkiksi Vertex AI User) sekä kiintiöprojektin käyttöön.
-2. Kopioi [.env.example](.env.example) nimelle `.env` ja täytä `GOOGLE_CLOUD_PROJECT` projektitunnuksella. Tarkista, että malli on saatavilla valitussa sijainnissa. `GOOGLE_CLOUD_LOCATION` on oletuksena `global` ja `GEMINI_MODEL` on `gemini-3.5-flash`.
-3. Kirjaudu Google Cloud CLI:llä Application Default Credentials -mallin mukaisesti. Korvaa alla oleva `OMA_PROJEKTITUNNUS` samalla projektitunnuksella kuin .env-tiedostossa.
+1. Käytä RecipeBox-projektia `recipebox-517714` organisaatiossa `mrmabe21-org`. Tarkista Vertex AI API, laskutus ja tilin oikeudet projektissa.
+2. Kopioi [.env.example](.env.example) nimelle `.env`. Palvelimen asetukset ovat `GOOGLE_CLOUD_PROJECT=recipebox-517714`, `GOOGLE_CLOUD_LOCATION=global` ja `GEMINI_MODEL=gemini-3.5-flash`. Paikallinen tallennus käyttää SQLitea.
+3. Kirjaudu paikallisesti ja kohdista ADC:n kiintiöprojekti RecipeBoxiin.
 
 ```bash
 gcloud auth application-default login
-gcloud auth application-default set-quota-project OMA_PROJEKTITUNNUS
+gcloud auth application-default set-quota-project recipebox-517714
 ```
+
+Tarkista mallin käyttöoikeus ennen ensimmäistä hyväksyttyä mallikutsua. Yksityisen testipalvelun nimi on `recipebox-v2` ja suunniteltu Firestore Native -kanta on `recipebox`. [Projektin tarkistukset ja julkaisuohje](docs/DEPLOYMENT.md).
 
 Käynnistä Express uudelleen asetusten muuttamisen jälkeen ja avaa http://localhost:5173/#/recommendations.
 
