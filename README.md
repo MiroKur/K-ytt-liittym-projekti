@@ -4,6 +4,32 @@ SAMK käyttöliittymäprojekti kurssin repo. Tekijä: Miro Kuronen. Yksilöproje
 
 RecipeBox on suomenkielinen, responsiivinen ruokareseptisovellus. Voit hakea reseptejä, selata kategorioita, tallentaa suosikkeja ja pyytää Geminiltä ruokaideoita. Reseptisisältö tulee TheMealDB:stä englanniksi. Nimihaku käyttää englanninkielisiä reseptinimiä.
 
+## Esittely 14.12.2026
+
+Paikallinen tuotantokoonti testattiin Chromiumissa oikealla Arrabiata-haulla. SQLite-suosikki säilyi palvelimen uudelleenkäynnistyksessä ja poistaminen onnistui. Cloud Runin osoite, IAP-kirjautuminen, pilvitallennus ja oikea Gemini-kutsu odottavat varmennusta.
+
+Käynnistä varaversio projektin juuressa Node 24:llä. Avaa http://localhost:3001 samalla selainprofiililla. Käynnistys ohittaa paikallisen .env-tiedoston. Ruokaideat edellyttää erikseen Vertex AI -asetuksia.
+
+```bash
+npm ci
+npm run build
+node server/index.js
+```
+
+### Cloud Shell olemassa oleville resursseille
+
+Käytä [Cloud Shell -komentotiedostoa](docs/cloud-shell.sh) puhtaassa kloonissa. Suorita vaiheet yksitellen. Tarkista ensin aktiivinen tili, Firestore Native -kannan sijainti, palvelutilin roolit ja mahdollinen aiempi palvelu. Projektin IAM-listasta puuttuvat esimerkiksi ryhmän kautta perityt oikeudet. Tarkista myös Cloud Buildin rakennustilin `roles/run.builder`. [Tarkemmat oikeudet ja testaus](docs/DEPLOYMENT.md).
+
+```bash
+bash docs/cloud-shell.sh check
+bash docs/cloud-shell.sh enable
+bash docs/cloud-shell.sh deploy
+bash docs/cloud-shell.sh access
+bash docs/cloud-shell.sh url
+```
+
+Hyväksy muutokset kirjoittamalla KYLLÄ vain tarkistettuasi kohteen ja kustannukset. Julkaisu käyttää Dockerfilea ja ottaa IAP:n käyttöön. Jos palvelu on jo olemassa, julkaisu keskeytyy. Käytä organisaation omaa tiliä. Ulkopuolinen tili voi vaatia erillisen OAuth-asiakkaan. Tarkista HTTPS-osoitteessa kirjautuminen, /healthz, suosikin säilyminen uudessa istunnossa ja yhdellä hyväksytyllä Ruokaideat-haulla kolme perusteltua ideaa.
+
 ## Ominaisuudet
 
 - Nimihaku ja kategoriavalinta ovat vaihtoehtoisia: uusi haku poistaa kategoriavalinnan ja kategorian valinta tyhjentää haun.
