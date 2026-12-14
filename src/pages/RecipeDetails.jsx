@@ -11,7 +11,10 @@ export default function RecipeDetails({ favorites }) {
   const from = location.state?.from;
   const back =
     typeof from === "string" &&
-    (from === "/favorites" || from === "/" || from.startsWith("/?"))
+    (from === "/recommendations" ||
+      from === "/favorites" ||
+      from === "/" ||
+      from.startsWith("/?"))
       ? from
       : "/";
   const meal = result.data;
@@ -21,7 +24,9 @@ export default function RecipeDetails({ favorites }) {
         ←{" "}
         {back === "/favorites"
           ? "Takaisin suosikkeihin"
-          : "Takaisin resepteihin"}
+          : back === "/recommendations"
+            ? "Takaisin ruokaideoihin"
+            : "Takaisin resepteihin"}
       </Link>
       {result.status === "loading" ? (
         <StatusMessage title="Ladataan reseptiä…" />

@@ -1,0 +1,140 @@
+.recommendations {
+  max-width: 990px;
+  margin: auto;
+}
+.ideas-intro {
+  margin-bottom: 32px;
+}
+.ideas-intro .eyebrow {
+  margin-bottom: 12px;
+}
+.ideas-intro h1 {
+  margin-bottom: 14px;
+}
+.ideas-intro em {
+  color: var(--green);
+  font-style: normal;
+}
+.ideas-intro > p:last-child,
+.ideas > p,
+.ideas-actions p,
+.ideas small {
+  color: var(--muted);
+}
+.ideas-form,
+.ideas article {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(20px, 3vw, 36px);
+}
+.ideas-form fieldset,
+.ideas-grid {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.ideas-wide {
+  grid-column: 1 / -1;
+}
+.ideas-form textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+  background: var(--background);
+  padding: 13px 14px;
+  border: 1px solid #c5cbbb;
+  border-radius: 8px;
+}
+.ideas-form input::placeholder,
+.ideas-form textarea::placeholder {
+  color: #64716a;
+  opacity: 1;
+}
+.ideas-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+.ideas-actions p {
+  margin: 0;
+  font-size: 0.88rem;
+  max-width: 46ch;
+}
+.ideas-actions button {
+  min-height: 52px;
+  flex-shrink: 0;
+}
+.ideas-error {
+  margin: 20px 0 0;
+  color: #853b21;
+}
+.ideas {
+  margin-top: 42px;
+}
+.ideas h2 {
+  scroll-margin-top: 24px;
+  margin-bottom: 12px;
+}
+.ideas-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 24px;
+}
+.ideas article {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+.idea-number {
+  background: var(--cream);
+  color: var(--green);
+  font-weight: 700;
+  border-radius: 50%;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  margin-bottom: 20px;
+}
+.ideas article a,
+.ideas article small {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.ideas article a {
+  color: var(--green);
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+@media (max-width: 800px) {
+  .ideas-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .ideas-form fieldset {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .ideas-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ideas-intro {
+    margin-bottom: 22px;
+  }
+  .ideas-intro em {
+    display: block;
+  }
+}
