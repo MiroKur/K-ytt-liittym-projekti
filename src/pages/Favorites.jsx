@@ -83,7 +83,7 @@ export default function Favorites({ favorites }) {
         <>
           <p className="storage-note">
             {favorites.google
-              ? "Suosikit tallentuvat Google-tiliisi liitettyyn kokoelmaan."
+              ? "Suosikit tallentuvat käyttäjätiliisi liitettyyn kokoelmaan."
               : "Suosikit tallentuvat paikalliselle palvelimelle. Tämän selaimen eväste antaa pääsyn kokoelmaan. Evästeen poistaminen katkaisee pääsyn."}
           </p>
           <Backup favorites={favorites} />

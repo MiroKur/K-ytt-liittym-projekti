@@ -1,3 +1,4 @@
+import { api, refresh } from "../services/session";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useResource } from "../hooks/useResource";
@@ -7,7 +8,7 @@ import "./recommendations.css";
 const endpoint = "/api/recommendations";
 
 async function checkStatus(signal) {
-  const res = await fetch(endpoint + "/status", {
+  const res = await api(endpoint + "/status", {
     signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
   });
   if (!res.ok) throw new Error();
@@ -77,6 +78,7 @@ export default function Recommendations({ session, onUpdate }) {
 
   async function submit(event) {
     event.preventDefault();
+    if (request.current) return;
     if (!fields.craving?.trim()) {
       setError("Kerro ensin, millaista ruokaa haluaisit.");
       event.currentTarget.elements.craving.focus();
@@ -91,9 +93,12 @@ export default function Recommendations({ session, onUpdate }) {
       AbortSignal.timeout(35000),
     ]);
     try {
-      const res = await fetch(endpoint, {
+      const res = await api(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Idempotency-Key": crypto.randomUUID(),
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           ...fields,
           minutes: Number(fields.minutes) || undefined,
@@ -121,6 +126,8 @@ export default function Recommendations({ session, onUpdate }) {
             : "Yhteys ruokaideapalveluun katkesi. Yritä uudelleen.",
         );
     } finally {
+      request.current = null;
+      void refresh();
       setLoading(false);
     }
   }

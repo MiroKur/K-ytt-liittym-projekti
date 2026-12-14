@@ -20,6 +20,12 @@ jobs:
       - run: npm run test:unit
       - run: npx playwright install --with-deps chromium firefox
       - run: npm test -- --workers=2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: bash scripts/check-emulators.sh
+      - run: bash scripts/check-container.sh
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -1,8 +1,9 @@
+import { api } from "../services/session";
 import { useEffect, useState } from "react";
 import { readBackup, deleteBackup } from "../services/backup";
 
 async function request(path = "", method = "GET", owner, body, signal) {
-  const response = await fetch("/api/favorites" + path, {
+  const response = await api("/api/favorites" + path, {
     method,
     signal: signal
       ? AbortSignal.any([signal, AbortSignal.timeout(20000)])

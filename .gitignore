@@ -9,3 +9,5 @@ test-results/
 
 data/
 *.sqlite3*
+*-debug.log
+.firebase/

@@ -1,3 +1,4 @@
+import { Denied } from "./firebase.js";
 import { createHash, randomBytes } from "node:crypto";
 import { parseCookie } from "cookie";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -50,7 +51,7 @@ export function localIdentity(req, res) {
   return { id: hash("local:" + token), google: false };
 }
 
-export function authenticate(identity) {
+export function authenticate(identity, firebase = false) {
   return async (req, res, next) => {
     try {
       const user = await identity(req, res);
@@ -58,14 +59,20 @@ export function authenticate(identity) {
         req.user = user;
         return next();
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof Denied)
+        return res
+          .status(403)
+          .json({ error: "Tällä tilillä ei ole käyttöoikeutta." });
+      if (firebase)
+        return res
+          .status(503)
+          .json({ error: "Käyttöoikeutta ei voitu tarkistaa." });
       // No token, claims or underlying provider errors in the response.
     }
-    res
-      .status(401)
-      .json({
-        error:
-          "Kirjautuminen ei ole voimassa. Päivitä sivu ja kirjaudu uudelleen.",
-      });
+    res.status(401).json({
+      error:
+        "Kirjautuminen ei ole voimassa. Päivitä sivu ja kirjaudu uudelleen.",
+    });
   };
 }

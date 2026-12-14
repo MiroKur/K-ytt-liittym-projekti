@@ -60,7 +60,7 @@ case "${1:-}" in
     cloud run deploy "$service" --source=. --region="$region" --service-account="$runtime" \
       --no-allow-unauthenticated --invoker-iam-check --iap \
       --min-instances=0 --max-instances=1 --concurrency=10 --memory=512Mi --cpu=1 --timeout=60 \
-      --set-env-vars="STORAGE_BACKEND=firestore,FIRESTORE_DATABASE=recipebox,GOOGLE_CLOUD_PROJECT=$project,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.5-flash,IAP_AUDIENCE=$audience" \
+      --set-env-vars="AUTH_MODE=iap,STORAGE_BACKEND=firestore,FIRESTORE_DATABASE=recipebox,GOOGLE_CLOUD_PROJECT=$project,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.5-flash,IAP_AUDIENCE=$audience" \
       --startup-probe='httpGet.path=/healthz,initialDelaySeconds=0,timeoutSeconds=2,periodSeconds=5,failureThreshold=12'
     ;;
   access)

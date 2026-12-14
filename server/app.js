@@ -1,3 +1,4 @@
+import { Denied } from "./firebase.js";
 import express from "express";
 import { authenticate } from "./auth.js";
 import { favoritesRouter } from "./favorites.js";
@@ -72,6 +73,8 @@ export function createApp({
   staticDir,
   generate,
   findMeals = searchMeals,
+  runtime = { mode: "local" },
+  quota,
   timeoutMs = 25000,
 }) {
   const app = express();
@@ -89,7 +92,20 @@ export function createApp({
       return failure(res, 403, "Pyyntö estettiin.");
     next();
   });
-  app.use("/api", authenticate(identity));
+  // Julkinen käynnistystieto on erillään käyttäjän tiedoista.
+  if (runtime.mode === "firebase" && !quota)
+    throw Error("Kiintiöpalvelu puuttuu");
+  app.get("/api/config", (_req, res) => res.json(runtime));
+  app.use("/api", authenticate(identity, runtime.mode === "firebase"));
+  if (quota)
+    app.get("/api/me", async (req, res) => {
+      try {
+        res.json(await quota(req.user.id));
+      } catch (e) {
+        quotaError(res, e);
+      }
+    });
+
   if (store) app.use("/api/favorites", favoritesRouter(store));
   app.get("/api/recommendations/status", (req, res) => {
     res.json({ configured: Boolean(generate) });
@@ -111,6 +127,12 @@ export function createApp({
           400,
           "Kerro ruokatoive ja tarkista kenttien pituudet sekä valmistusaika (1–240 min).",
         );
+      const key = req.get("Idempotency-Key");
+      if (
+        quota &&
+        !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(key ?? "")
+      )
+        return failure(res, 400, "Pyyntötunniste puuttuu tai on virheellinen.");
       const now = Date.now();
       starts = starts.filter((time) => time > now - 60000);
       if (active >= 2 || starts.length >= 6)
@@ -122,10 +144,28 @@ export function createApp({
       starts.push(now);
       active++;
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      let timer;
       res.on("close", () => controller.abort());
       const signal = controller.signal;
       try {
+        if (quota) {
+          let ticket;
+          try {
+            ticket = await quota(req.user.id, key.toLowerCase());
+          } catch (e) {
+            return quotaError(res, e);
+          }
+          if (ticket.duplicate)
+            return failure(res, 409, "Tämä pyyntö on jo käsitelty.");
+          if (!ticket.reserved)
+            return failure(
+              res,
+              429,
+              "Päivän AI-haut on käytetty. Voit edelleen hakea reseptejä ja käyttää suosikkeja.",
+            );
+          if (signal.aborted) return;
+        }
+        timer = setTimeout(() => controller.abort(), timeoutMs);
         // The deadline also covers ADC discovery, before the SDK starts its HTTP call.
         const cancelled = new Promise((_, reject) => {
           signal.addEventListener("abort", () => reject(signal.reason), {
@@ -172,4 +212,14 @@ export function createApp({
     failure(res, 500, "Ruokaideoiden hakeminen epäonnistui.");
   });
   return app;
+}
+
+function quotaError(res, error) {
+  if (error instanceof Denied)
+    return failure(res, 403, "Tilin käyttö on estetty.");
+  return failure(
+    res,
+    503,
+    "Kiintiötä ei voitu tarkistaa. Yritä myöhemmin uudelleen.",
+  );
 }
