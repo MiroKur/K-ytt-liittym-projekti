@@ -1,0 +1,25 @@
+# Käytä vain suojatun main-haaran hyväksyntää vaativalla GitHub-triggerillä.
+timeout: 1800s
+options:
+  logging: CLOUD_LOGGING_ONLY
+steps:
+  - name: node:24-bookworm
+    entrypoint: bash
+    args:
+      - -ec
+      - |
+        test "$BRANCH_NAME" = main
+        npm ci
+        npm run build
+        npm run test:unit
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '-t', 'europe-north1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/recipebox-v21:$COMMIT_SHA', '.']
+  - name: gcr.io/cloud-builders/docker
+    args: ['push', 'europe-north1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/recipebox-v21:$COMMIT_SHA']
+  - name: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
+    entrypoint: bash
+    env:
+      - 'SOURCE_BRANCH=$BRANCH_NAME'
+      - 'RECAPTCHA_SITE_KEY=${_RECAPTCHA_SITE_KEY}'
+      - 'FIREBASE_API_KEY=${_FIREBASE_API_KEY}'
+    args: ['scripts/deploy-v21.sh', '$COMMIT_SHA', '--trigger']

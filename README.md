@@ -1,4 +1,19 @@
-# RecipeBox V2
+# RecipeBox V2.1 – kirjautuminen ja henkilökohtaiset suosikit
+
+**Jatkokehitysversio.** V2.0 on esittelyvideon ja [alkuperäisen loppuraportin](docs/FINAL_REPORT.md) kurssiversio. V2.1 tukee Firebase Authenticationin sähköposti-, Google- ja vierailijakirjautumista. Vanha pilvilinkki avaa V2.0:n. V2.1:n erillisen palvelun osoite vahvistetaan julkaisun jälkeen.
+
+<img src="docs/screenshots/v21/login.png" width="270" alt="RecipeBoxin kirjautumissivu ja tieto kurssin yhteisestä kiintiöstä">
+
+Kuva on paikallisesta Auth-emulaattorista. Uusi käyttäjä vahvistaa sähköpostinsa ennen pilvisuosikkeja ja AI-hakuja. Vierailija voi selata reseptejä ja tallentaa suosikkeja selaimeen. Vierailijoiden AI on oletuksena suljettu. Päivän 125 hausta 100 on varattu omistajalle. Muut tilit jakavat 25 hakua. AI vaatii Firebase App Checkin ja reCAPTCHA Enterprisen. Tilin tietosuojavalikossa voi jättää poistopyynnön.
+
+- [Kirjautuminen ja Firebase Console](docs/AUTHENTICATION.md) · [Käyttäjien hyväksyntä ja sulkeminen](docs/USER_MANAGEMENT.md) · [AI-kiintiöt](docs/AI_QUOTAS.md)
+- [Julkaisu erilliseen recipebox-v21-palveluun](docs/DEPLOYMENT.md) · [Testaus](docs/TESTING.md) · [Tietoturva](docs/SECURITY.md)
+
+Node 24:llä paikallisen SQLite-version saa käyntiin komennoilla `npm ci`, `npm run build` ja `npm run server` ilman .env-tiedostoa. Avaa http://localhost:3001. Kirjautumisen testaus vaatii Firebase-tilan. Aja `npx playwright install --with-deps chromium firefox` ja `bash scripts/check-emulators.sh` Java 21 -ympäristössä. Testit eivät tarvitse pilvitunnuksia.
+
+---
+
+# RecipeBox V2.0 – kurssiversio
 
 **Miro Kuronen · AIC24SP · Satakunnan ammattikorkeakoulu**
 

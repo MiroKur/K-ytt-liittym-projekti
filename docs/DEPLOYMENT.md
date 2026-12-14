@@ -1,3 +1,75 @@
+# V2.1 – julkaisu erilliseen Cloud Run -palveluun
+
+Julkaisukohde on ainoastaan `recipebox-v21`, projekti `recipebox-517714` ja alue `europe-north1`. GitHub-PR tai merge ei yksin julkaise palvelua. Älä käytä V2.0:n ensijulkaisuskriptiä. Älä poista `recipebox-v2`-palvelun IAP-suojausta.
+
+## Ennen hyväksyntää
+
+1. Varmista [Firebase-asetukset](AUTHENTICATION.md), [tilit](USER_MANAGEMENT.md), suljetut Firestore-säännöt ja nimetty `recipebox`-kanta (Native, eur3). Tarkista [IAM](SECURITY.md) ja keskeneräiset kustannuspäätökset. Resurssien tai oikeuksien muutos ja julkaisu vaativat erillisen hyväksynnän.
+2. Tarkista julkaisutilin Cloud Run -julkaisuoikeudet, oikeus muuttaa invoker-tarkistusta, palvelutilin käyttöoikeus (`iam.serviceAccounts.actAs`), lähdekoonnin oikeudet ja rakennustilin `roles/run.builder`. Käytä erillistä rakennusidentiteettiä. Tarkista organisaation julkisen pääsyn rajoitukset.
+3. Suojaa main. Vaadi pull request, katselmointi sekä RecipeBox checks / test ja estä suorat ohitukset. Tarkista että CI sisältää emulaattorit ja kontin. Hyväksy vasta onnistunut mainin push-ajo. Kirjaa mahdollisen edellisen V2.1-revision nimi ja käyttöoikeudet.
+
+## App Check ennen V2.1-julkaisua
+
+1. Selvitä palvelun tuleva HTTPS-isäntänimi ja lisää se Firebase Authenticationin sallittuihin verkkotunnuksiin ja reCAPTCHA Enterprise -avaimelle. Ota hyväksynnän jälkeen käyttöön reCAPTCHA Enterprise API, luo verkkosivuston pisteytysavain ja rekisteröi sama avain Firebase Consolen App Check -kohdassa nykyiselle web-sovellukselle. Arvioi kustannukset ja tietosuoja ensin.
+2. Anna julkinen sivustoavain asetuksena `RECAPTCHA_SITE_KEY`. Pidä `ALLOW_GUEST_AI=false`. Tarkista Firestore-säännöt myös nimetyssä tietokannassa. Runtime tarvitsee tietokannan ja Vertex AI:n lisäksi `firebaseauth.users.get`-oikeuden. Tavallinen App Check -allekirjoituksen tarkistus käyttää julkisia avaimia. Sovelluksen käyttäjille ei anneta IAM-rooleja.
+3. Tarkista mittareista oikean sovelluksen liikenne, virheellisten tokenien esto ennen varausta ja vahvistusviestit. Arvioi Authenticationin App Check -pakotus erikseen sen saatavuuden mukaan. Sovellus tarkistaa Gemini-reitin itse. Tarkista Firebase Authin IP-kohtaiset luontirajat, sähköpostikiintiöt ja hälytykset. Suora rekisteröinti Firebaseen ei kulje Expressin kautta. App Check -tunniste voi toimia voimassaoloaikansa useasti. Pysyvät päivärajat ja UUID-kuitit rajaavat kustannuksia.
+4. Testaa erikseen tilien vaihtaminen, linkitys ja vierailijan tallennus. Varmista ennen mahdollista vierailija-AI:n avaamista, että uusien tunnusten luonti ei kierrä yhteistä rajaa. Tarkista vanhan IAP-palvelun käyttäjäluettelo, sillä sen haut eivät käytä uusia laskureita. Muutokset vanhaan palveluun vaativat erillisen hyväksynnän.
+
+[Web App Check](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider) · [Oman palvelimen tarkistus](https://firebase.google.com/docs/app-check/custom-resource-backend)
+
+## Vaihtoehto A – Cloud Shell
+
+Käytä puhdasta kloonia. Tarkista täysi SHA GitHubista ennen ajoa. Skripti tarkistaa mainin kärjen ja juuri sen testituloksen julkisesta GitHub API:sta, pyytää reCAPTCHA Enterprise -sivustoavaimen sekä Web API -avaimen piilotetulla syötteellä ja vaatii julkaisuvahvistuksen. Tarkistuksen tai API-yhteyden virhe pysäyttää julkaisun. Avainta ei tarvita koontiin.
+
+```bash
+git clone https://github.com/MiroKur/K-ytt-liittym-projekti.git recipebox-v21
+cd recipebox-v21
+read -rp 'Hyväksytty 40-merkkinen main SHA: ' sha
+git switch --detach "$sha"
+bash scripts/deploy-v21.sh "$sha"
+```
+
+[Julkaisuskripti](../scripts/deploy-v21.sh) käyttää Cloud Buildin lähdekoontia. Kontti saa 1 CPU:n, 512 MiB ja 0–1 instanssia. `--no-iap --no-invoker-iam-check` sallii julkisen kirjautumissivun. Express tarkistaa suojatut API-kutsut. Runtime on `recipebox-runtime@recipebox-517714.iam.gserviceaccount.com`.
+
+| Ajonaikainen asetus | Arvo |
+| --- | --- |
+| AUTH_MODE / STORAGE_BACKEND / FIRESTORE_DATABASE | firebase / firestore / recipebox |
+| GOOGLE_CLOUD_PROJECT / GOOGLE_CLOUD_LOCATION | recipebox-517714 / global |
+| GEMINI_MODEL / AI_GLOBAL_DAILY_LIMIT | gemini-3.5-flash / 125 |
+| FIREBASE_API_KEY | Web-sovelluksen rajattu julkinen avain |
+| FIREBASE_AUTH_DOMAIN / FIREBASE_APP_ID | [Web-sovelluksen asetukset](../.env.example) |
+
+Skripti asettaa koko ympäristömuuttujajoukon uudelleen. Tarkista mahdolliset myöhemmät lisäasetukset ennen päivitystä. Älä aseta ADC-tiedostoa, emulaattorimuuttujia tai VITE-salaisuuksia.
+
+## Vaihtoehto B – GitHub ja Cloud Build
+
+Luo vasta hyväksynnän jälkeen Cloud Build → Triggers → Connect repository -toiminnolla yhteys tähän GitHub-repoon. Valitse push-haaraksi täsmälleen `^main$`, asetustiedostoksi [cloudbuild-v21.yaml](../cloudbuild-v21.yaml) ja vaadi hyväksyntä. Lisää triggerin muuttujat `_FIREBASE_API_KEY` ja `_RECAPTCHA_SITE_KEY`. Käytä vain Firebase Web -avainta. Älä kytke rinnalle suoraan julkaisevaa oletustriggeriä.
+
+Rajaa rakennustilin oikeudet tarvittavaan Artifact Registryn kirjoitukseen, lokien kirjoitukseen, V2.1-julkaisuun ja runtime-tilin käyttöön. Varmista olemassa oleva `cloud-run-source-deploy` alueella europe-north1. Triggeri ajaa koonnin ja Node-testit, rakentaa SHA-tunnisteellisen Docker-kuvan ja tarkistaa ennen julkaisua [saman commitin CI-tuloksen](../scripts/release-check.py). Epäonnistuminen voi jättää uuden kuvan rekisteriin. Se ei siirrä liikennettä. Hyväksy vain tarkistettu lähde ja rakennusohje.
+
+## Käyttöönoton hyväksymistesti ja palautus
+
+```bash
+gcloud run services describe recipebox-v21 --project=recipebox-517714 --region=europe-north1 --format='yaml(status.url,status.latestReadyRevisionName,status.traffic)'
+```
+
+1. Tarkista yksityisessä ikkunassa kirjautumissivu, `/healthz` (200), `/api/me` ja `/api/favorites` (401 ilman tunnistetta). Varmista hyväksymättömän käyttäjän 403.
+2. Kirjaudu erillisissä selainprofiileissa owner- ja tester-tileillä. Tarkista roolit ja laskurit. Tallenna eri suosikit, lataa uudelleen ja varmista eristys myös uloskirjautumisen jälkeen.
+3. Vasta kuluhyväksynnän jälkeen tee yksi oikea ruokaideahaku. Tarkista kolme vastausta ja molempien laskureiden muutos yhdellä. Testaa jaetun tilin näkyvyys toisella laitteella.
+4. Varmista vanhan IAP-palvelun pääsyrajaukset ja uuden palvelun kirjautuminen kurssin näkökulmasta. Jaa testitunnus vasta tämän jälkeen. Älä tallenna salasanoja tai tunnisteita raporttiin.
+5. Jos V2.1 ei toimi, ohjaa liikenne vain aiemmin varmennettuun V2.1-revisioon. Ensijulkaisussa aiempaa revisiota ei ole. Rajoita silloin uuden palvelun pääsy hyväksytyllä hallintamuutoksella. Liikenteen palautus ei peru tietokantakirjoituksia eikä palvelutason pääsyasetuksia.
+
+```bash
+read -rp 'Edellinen varmennettu V2.1-revisio: ' revision
+gcloud run services update-traffic recipebox-v21 --project=recipebox-517714 --region=europe-north1 --to-revisions="$revision=100"
+```
+
+[Cloud Runin julkaisuvalinnat](https://cloud.google.com/sdk/gcloud/reference/run/deploy) · [Cloud Build -triggerit](https://cloud.google.com/build/docs/automating-builds/create-manage-triggers)
+
+---
+
+**V2.0:n historialliset julkaisutiedot ja IAP-ohje**
+
 # RecipeBox V2 Cloud Runissa
 
 ## Julkaisu 14.12.2026
@@ -31,7 +103,7 @@ Voit kokeilla kontin käynnistymistä paikallisesti testiarvoilla. Palvelin kuun
 
 ```bash
 docker run --rm -p 127.0.0.1:8080:8080 \
-  -e GOOGLE_CLOUD_PROJECT=demo-recipebox \
+  -e AUTH_MODE=iap -e GOOGLE_CLOUD_PROJECT=demo-recipebox \
   -e IAP_AUDIENCE=/projects/123/locations/europe-north1/services/recipebox-check \
   recipebox:check
 ```

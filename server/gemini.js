@@ -67,6 +67,9 @@ export function createGenerator(env, Client = GoogleGenAI) {
         responseMimeType: "application/json",
         responseJsonSchema,
         maxOutputTokens: 4096,
+        ...(model === "gemini-3.5-flash"
+          ? { thinkingConfig: { thinkingLevel: "MINIMAL" } }
+          : {}),
         abortSignal,
       },
     });

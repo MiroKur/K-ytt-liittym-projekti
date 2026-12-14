@@ -1,3 +1,15 @@
+# V2.1 – luottamusrajat ja IAM
+
+Vain uusi palvelu sallii julkisen verkkoliikenteen. Firebase Web -asetukset tunnistavat sovelluksen. Ne eivät hyväksy käyttäjää. [Firebase Admin SDK](../server/firebase.js) käyttää ADC:tä ja tarkistaa allekirjoituksen, projektin, voimassaolon, peruutuksen ja tilin käytössäolon. Sen jälkeen tarkistetaan profiili, rooli, päiväkohtainen raja, hyväksyntä ja mahdollinen päättymisaika. Omistaja johdetaan varmennetusta UID:stä.
+
+Runtime-tilin olemassa olevien `roles/datastore.user`- ja `roles/aiplatform.user`-roolien lisäksi peruutusten ja käytöstä poiston tarkistus tarvitsee käyttäjän lukemiseen `firebaseauth.users.get`. Suosi mukautettua roolia vain tällä oikeudella, jos organisaatio sallii. Valmis `roles/firebaseauth.viewer` sisältää myös muita lukuoikeuksia. Tarkista ensin jo perityt oikeudet. Älä anna runtime-tilille Firebase Admin-, Owner- tai Editor-roolia. Käyttöoikeuden lisääminen yhteiselle runtime-tilille vaikuttaa myös sitä käyttäviin aiempiin palveluihin.
+
+Selain ei käytä Firestore SDK:ta. Pidä myös profiilit ja kiintiöt suljettujen Security Rules -sääntöjen piirissä. Palvelin käyttää IAM:ää ja rajaa polut itse. Varmista ettei kurssitileillä ole vaihtoehtoista IAP-reittiä maksullisiin hakuihin. Katso [jaetun tilin riskit](USER_MANAGEMENT.md).
+
+[Firebase Auth IAM](https://cloud.google.com/iam/docs/roles-permissions/firebaseauth) · [Admin SDK:n varmennus](https://firebase.google.com/docs/reference/admin/node/firebase-admin.auth.baseauth) · [Web-avaimen rajaus](https://firebase.google.com/docs/projects/api-keys)
+
+## V2.0 – IAP ja paikallinen kehitys
+
 # Tunnistautuminen ja tietojen suojaus
 
 ## Kuka saa tehdä mitä?

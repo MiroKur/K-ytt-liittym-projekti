@@ -1,3 +1,5 @@
+import Session from "./components/Session";
+import { start } from "./services/session";
 import React, { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { HashRouter, Routes, Route, useLocation, Link } from "react-router-dom";
@@ -74,10 +76,13 @@ function App() {
     </>
   );
 }
+void start();
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <HashRouter>
-      <App />
+      <Session>
+        <App />
+      </Session>
     </HashRouter>
   </React.StrictMode>,
 );

@@ -1,3 +1,4 @@
+import { firebaseServices } from "./firebase.js";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
@@ -51,7 +52,7 @@ export function sqliteStore(file = "data/recipebox.sqlite3") {
 }
 
 export function firestoreStore(options) {
-  const db = new Firestore(options);
+  const db = options instanceof Firestore ? options : new Firestore(options);
   const collection = (owner, name) =>
     db.collection("recipeboxUsers").doc(owner).collection(name);
   const favorites = (owner) => collection(owner, "favorites");
@@ -84,20 +85,39 @@ export function firestoreStore(options) {
 }
 
 export function configure(env) {
-  const backend = env.STORAGE_BACKEND ?? "sqlite";
-  if (env.K_SERVICE && (backend !== "firestore" || env.FIRESTORE_EMULATOR_HOST))
-    throw new Error("Cloud Run vaatii Firestore-tietokannan.");
-  if (backend === "sqlite")
-    return { store: sqliteStore(), identity: localIdentity };
-  if (backend !== "firestore") throw new Error("Tuntematon STORAGE_BACKEND");
-  if (!env.GOOGLE_CLOUD_PROJECT?.trim())
-    throw new Error("GOOGLE_CLOUD_PROJECT puuttuu");
-  const identity = iapIdentity(env.IAP_AUDIENCE);
+  const production = env.K_SERVICE || env.NODE_ENV === "production";
+  const mode =
+    env.AUTH_MODE ??
+    (!production && !env.FIREBASE_API_KEY && !env.FIREBASE_APP_ID
+      ? "local"
+      : undefined);
+  if (
+    (env.FIREBASE_AUTH_EMULATOR_HOST || env.FIRESTORE_EMULATOR_HOST) &&
+    mode !== "firebase"
+  )
+    throw Error("Emulaattorit eivät ole käytössä");
+  if (
+    mode === "local" &&
+    !production &&
+    (env.STORAGE_BACKEND ?? "sqlite") === "sqlite"
+  )
+    return { store: sqliteStore(), identity: localIdentity, runtime: { mode } };
+  if (env.STORAGE_BACKEND !== "firestore" || !env.GOOGLE_CLOUD_PROJECT?.trim())
+    throw Error("Firestore-asetukset puuttuvat");
+  if (env.K_SERVICE === "recipebox-v21" && mode !== "firebase")
+    throw Error("V2.1 vaatii Firebase-tunnistuksen");
+  const options = {
+    projectId: env.GOOGLE_CLOUD_PROJECT,
+    databaseId: env.FIRESTORE_DATABASE || "(default)",
+  };
+  if (mode === "firebase") {
+    const db = new Firestore(options);
+    return { store: firestoreStore(db), ...firebaseServices(env, db) };
+  }
+  if (mode !== "iap") throw Error("AUTH_MODE puuttuu tai on virheellinen");
   return {
-    identity,
-    store: firestoreStore({
-      projectId: env.GOOGLE_CLOUD_PROJECT.trim(),
-      databaseId: env.FIRESTORE_DATABASE || "(default)",
-    }),
+    identity: iapIdentity(env.IAP_AUDIENCE),
+    store: firestoreStore(options),
+    runtime: { mode },
   };
 }

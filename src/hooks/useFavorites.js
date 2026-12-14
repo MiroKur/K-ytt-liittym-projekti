@@ -1,8 +1,9 @@
+import { api, snapshot } from "../services/session";
 import { useEffect, useState } from "react";
 import { readBackup, deleteBackup } from "../services/backup";
 
 async function request(path = "", method = "GET", owner, body, signal) {
-  const response = await fetch("/api/favorites" + path, {
+  const response = await api("/api/favorites" + path, {
     method,
     signal: signal
       ? AbortSignal.any([signal, AbortSignal.timeout(20000)])
@@ -31,7 +32,23 @@ async function load(backup, signal) {
   return data;
 }
 
+const guestKey = "recipebox.guest.favorites";
+function guestItems() {
+  const items = JSON.parse(localStorage.getItem(guestKey) ?? "[]");
+  if (
+    !Array.isArray(items) ||
+    items.some(
+      (item) =>
+        typeof item?.id !== "string" ||
+        typeof item.name !== "string" ||
+        typeof item.image !== "string",
+    )
+  )
+    throw Error();
+  return items;
+}
 export function useFavorites() {
+  const guest = snapshot().profile?.role === "guest";
   const [backup, setBackup] = useState({});
   const [collection, setCollection] = useState(null);
   const [busy, setBusy] = useState(true);
@@ -44,6 +61,10 @@ export function useFavorites() {
       setBusy(true);
       setWarning("");
       try {
+        if (guest) {
+          setCollection({ items: guestItems() });
+          return;
+        }
         const local = await readBackup();
         if (controller.signal.aborted) return;
         const data = await load(local, controller.signal);
@@ -79,6 +100,20 @@ export function useFavorites() {
     setBusy(true);
     setWarning("");
     try {
+      if (guest) {
+        const saved = guestItems();
+        const exists = saved.some((item) => item.id === id);
+        const next = exists
+          ? saved.filter((item) => item.id !== id)
+          : [...saved, { id, name, image: image || "" }];
+        localStorage.setItem(guestKey, JSON.stringify(next));
+        setCollection({ items: next });
+        setAnnouncement(
+          name +
+            (exists ? " poistettu suosikeista." : " lisätty suosikkeihin."),
+        );
+        return;
+      }
       const exists = has(id);
       if (exists) await request("/" + id, "DELETE", collection.owner);
       else await request("", "POST", collection.owner, { id, name, image });
@@ -133,6 +168,7 @@ export function useFavorites() {
     has,
     toggle,
     busy,
+    guest,
     ready: Boolean(collection),
     google: collection?.google,
     warning: warning || backup.warning,
