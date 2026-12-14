@@ -1,3 +1,42 @@
+# V2.1 – testaus 14.12.2026
+
+Paikallinen tarkistus tehtiin kehityshaaraan `feature/firebase-auth`, sovelluskoodi `785fa9b`. Node 24.24.0, Java 21 ja Linux. Testeissä käytettiin demo-recipebox-projektia, väliaikaisia testitilejä ja nimettyä paikallista recipebox-kantaa. GitHubin [työnkulku](../.github/workflows/checks.yml) ajaa myös emulaattorit ja kontin.
+
+| Tarkistus | Paikallinen tulos |
+| --- | --- |
+| `npm ci`, `npm run build` ja `git diff --check` | Onnistuivat |
+| `npm run test:unit` | 23/23, mukana [Firebase- ja asetustestit](../tests/firebase.test.js) |
+| `npm test -- --workers=2` | Chromium 20/20 ja Firefox 20/20, aiemmat ominaisuudet |
+| Firestore-emulaattori | 1/1, aiemman tallennusrajapinnan käyttäjäeristys |
+| [Firebase-integraatio](../tests/firebase.integration.js) | 4/4, mukana Chromium-kirjautuminen sekä oikeat SDK:t paikallisia emulaattoreita vasten |
+
+Selaintesti käy läpi kirjautumisvirheen, sähköpostin ja salasanan tarkistukset, salasanan näyttämisen, näppäimistön, istunnon palautuksen, uloskirjautumisen ja toisen käyttäjän tyhjän kokoelman. Leveydet ovat 390, 768 ja 1440 px. [Mobiilikuva](screenshots/v21/login.png) on otettu ennen testitietojen syöttämistä.
+
+Käyttäjän sulku, peruutus ja väärä yleisö tarkistettiin Auth-emulaattorilla. Vanhentuneen ja väärennetyn tunnisteen SDK-virheet simuloitiin yksikkötesteissä. Emulaattori ei todenna Googlen tuotantoallekirjoitusta. Firestore-testit käyttävät oikeita transaktioita, viimeisen haun rinnakkaisia varauksia, satunnaisia pyyntöavaimia, 100/25/125-rajoja ja palvelinprosessin uudelleenkäynnistystä. Mallivirhe simuloitiin. Varsinaista Vertex AI -kutsua ei tehty.
+
+## Toistaminen
+
+```bash
+npm ci
+npm run build
+npm run test:unit
+npx playwright install --with-deps chromium firefox
+npm test -- --workers=2
+bash scripts/check-emulators.sh
+bash scripts/check-container.sh
+git diff --check
+```
+
+Emulaattorit edellyttävät Java 21:tä, curlia ja vapaita portteja 8787 ja 9099. Ensimmäisellä paikallisella yrityksellä eri ajoympäristöihin käynnistetyt emulaattorit eivät tavoittaneet toisiaan. Yhteinen skripti läpäisi tarkistuksen. Paikallinen Chromium määritettiin asetuksella `RECIPEBOX_CHROMIUM_EXECUTABLE`.
+
+Docker puuttui paikallisesta ympäristöstä. [Ensimmäisessä CI-ajossa](https://github.com/MiroKur/K-ytt-liittym-projekti/actions/runs/49392545081) kuva rakentui, mutta käynnistyksen aikainen yhteyden katkaisu keskeytti curl-tarkistuksen. Korjattu tarkistus odottaa palvelua rajatusti ja vaatii tunnistamattomalta suosikkipyynnöltä 401:n. Katso [viimeisin Actions-ajo](https://github.com/MiroKur/K-ytt-liittym-projekti/actions/workflows/checks.yml) ennen julkaisua.
+
+**Avoinna** ovat oikean V2.1-pilven kirjautuminen, IAM-oikeudet, Firestoren pääsynhallinta, Gemini, vanhojen suosikkien inventointi sekä [julkaisun hyväksymistesti](DEPLOYMENT.md).
+
+---
+
+## V2.0 – alkuperäiset testitulokset
+
 # Testaus ja käytettävyys 14.12.2026
 
 Lähtökohtana oli [main 7d791c9](https://github.com/MiroKur/K-ytt-liittym-projekti/commit/7d791c9e9b4518f55db0db91f4331df2493e3cfb) puhtaasta kloonista. Debian 13, Node.js 24.24.0, npm 11.21.3, Chromium 158.0.8127.0 ja Playwrightin Firefox 157.0. Testaus tehtiin ennen dokumentointimuutoksia. [Aiemmat havainnot](IMPLEMENTATION.md) koskevat omaa ajankohtaansa.

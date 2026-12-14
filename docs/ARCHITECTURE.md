@@ -1,3 +1,37 @@
+# V2.1 – kirjautumisesta AI-hakuun
+
+```mermaid
+sequenceDiagram
+    participant UI as React
+    participant Auth as Firebase Auth
+    participant API as Express
+    participant DB as Firestore
+    participant AI as Vertex AI
+    UI->>API: Julkinen ajonaikainen asetus
+    API-->>UI: Web SDK:n kentät
+    UI->>Auth: Sähköposti ja salasana
+    Auth-->>UI: Istunto
+    UI->>API: ID-token ja pyyntötunniste
+    API->>Auth: Admin SDK tarkistaa tilin
+    API->>DB: Hyväksyntä ja rooli
+    alt Kelvollinen ruokaideahaku
+        API->>DB: Varaa kiintiöt ja kuitti atomisesti
+        alt Varaus onnistui
+            API->>AI: Validoidut toiveet
+            AI-->>API: Kolme ehdotusta
+            API-->>UI: Tarkistetut ideat ja reseptiosumat
+        else Ei varausta
+            API-->>UI: Kiintiö täynnä tai sama pyyntö
+        end
+    else Pääsy estetty
+        API-->>UI: Kirjautumisvirhe tai käyttöoikeus puuttuu
+    end
+```
+
+[Session](../src/components/Session.jsx) erottaa kirjautumisnäkymän sovelluksen tilasta. [Asetukset](../server/storage.js) valitsevat paikallisen, IAP- tai Firebase-toteutuksen. Suosikkireitit hyödyntävät samaa tallennusrajapintaa eri omistajatunnisteilla. [Kiintiöt](AI_QUOTAS.md) koskevat Firebase-tilaa.
+
+## V2.0 – aiempi IAP-arkkitehtuuri
+
 # RecipeBoxin arkkitehtuuri
 
 Reseptien selaus, ruokaideat ja suosikit ovat kolme erillistä tiedonkulkua. Siksi mallipalvelun käyttökatko ei estä tavallista hakua. Pilvessä IAP suojaa myös sivun avaamisen.

@@ -1,3 +1,9 @@
+# V2.1 – kurssitilin käyttö
+
+Avaa erikseen jaettu V2.1-osoite ja kirjaudu saamallasi sähköpostilla ja salasanalla. Käytä **Näytä**-painiketta vain yksityisessä tilanteessa. Yläpalkissa näkyvät tilin tyyppi ja jäljellä olevat haut. Kun AI-haut loppuvat, tavallinen haku toimii edelleen.
+
+**Samalla kurssitunnuksella jaetaan 25 AI-hakua päivässä sekä kaikki suosikit.** Älä tallenna yksityistä tietoa. Kirjaudu lopuksi ulos. Jos tunnus on suljettu tai unohtunut, ota yhteys kurssin ylläpitäjään. Alla oleva alkuperäinen pilvilinkki koskee V2.0:aa.
+
 # Reseptin löytäminen ja tallentaminen
 
 Avaa [pilvisovellus](https://recipebox-v2-1010930032595.europe-north1.run.app/) sallitulla Google-tilillä tai käynnistä [paikallinen versio](../README.md). Pilvisovelluksen katseluoikeus on tilikohtainen.
