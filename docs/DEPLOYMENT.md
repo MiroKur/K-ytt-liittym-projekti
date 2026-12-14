@@ -51,7 +51,7 @@ export SERVICE="recipebox-v2"
 export TESTER="OMA_GOOGLE_SAHKOPOSTI"
 export MODEL="gemini-3.5-flash"
 export DB_ID="recipebox"
-export RUNTIME_SA="recipebox-run@${PROJECT_ID}.iam.gserviceaccount.com"
+export RUNTIME_SA="recipebox-runtime@${PROJECT_ID}.iam.gserviceaccount.com"
 export PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
 export AUDIENCE="/projects/${PROJECT_NUMBER}/locations/${REGION}/services/${SERVICE}"
 gcloud projects describe "$PROJECT_ID" --format='yaml(projectId,name,parent)'
@@ -86,15 +86,12 @@ Pidä suorat Firebase-asiakaskirjoitukset ja -luvut estettyinä. Uudessa vain Re
 
 ## 3. Palvelutili ja Google-kirjautuminen
 
-Luo ajonaikainen palvelutili kerran. Anna sille testiprojektissa tietokannan luku- ja kirjoitusoikeus sekä Vertex AI:n käyttöoikeus. Älä lataa JSON-avainta. Erillisessä projektissa nämä roolit eivät anna pääsyä muiden sovellusten tuotantotietoihin.
+Cloud Run käyttää olemassa olevaa palvelutiliä `recipebox-runtime@recipebox-517714.iam.gserviceaccount.com`. Sillä on projektissa roolit `roles/datastore.user` ja `roles/aiplatform.user`. Tarkista tili ja suorat projektitason roolit ennen julkaisua.
 
 ```bash
-gcloud iam service-accounts create recipebox-run --project "$PROJECT_ID"
-gcloud projects add-iam-policy-binding "$PROJECT_ID" \
-  --member="serviceAccount:$RUNTIME_SA" --role=roles/datastore.user \
-  --condition="title=RecipeBoxDatabase,expression=resource.name == 'projects/$PROJECT_ID/databases/$DB_ID'"
-gcloud projects add-iam-policy-binding "$PROJECT_ID" \
-  --member="serviceAccount:$RUNTIME_SA" --role=roles/aiplatform.user
+gcloud iam service-accounts describe "$RUNTIME_SA" --project "$PROJECT_ID" --format='yaml(email,disabled)'
+gcloud projects get-iam-policy "$PROJECT_ID" --flatten='bindings[].members' \
+  --filter="bindings.members=serviceAccount:$RUNTIME_SA" --format='table(bindings.role,bindings.condition.expression)'
 ```
 
 Julkaisijalle tarvitaan lähdekoodista julkaistaessa yleensä `roles/run.sourceDeveloper`, `roles/serviceusage.serviceUsageConsumer` ja ajonaikaiseen palvelutiliin `roles/iam.serviceAccountUser`. Cloud Buildin käyttämä rakennustili tarvitsee `roles/run.builder`. Tarkista rakennustili komennolla `gcloud builds get-default-service-account --project "$PROJECT_ID"`. IAM-sidosten asettaminen ja IAP:n käyttöönotto edellyttävät lisäksi ylläpitäjän oikeuksia. Älä anna rakennus- tai ylläpito-oikeuksia sovelluksen ajonaikaiselle tilille.
