@@ -25,10 +25,11 @@ const text = JSON.stringify({ ideas });
 const valid = { craving: "  lämmintä  ", minutes: 30 };
 
 async function api(t, options) {
-  const server = createApp({ findMeals: async () => [], ...options }).listen(
-    0,
-    "127.0.0.1",
-  );
+  const server = createApp({
+    identity: () => ({ id: "test" }),
+    findMeals: async () => [],
+    ...options,
+  }).listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
   const url =
