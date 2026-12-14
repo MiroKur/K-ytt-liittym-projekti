@@ -1,4 +1,6 @@
 import express from "express";
+import { authenticate } from "./auth.js";
+import { favoritesRouter } from "./favorites.js";
 import { searchMeals } from "../src/services/mealdb.js";
 import { parseIdeas, preferences } from "./gemini.js";
 
@@ -65,6 +67,9 @@ function geminiFailure(res, error, signal) {
 }
 
 export function createApp({
+  store,
+  identity,
+  staticDir,
   generate,
   findMeals = searchMeals,
   timeoutMs = 25000,
@@ -78,6 +83,14 @@ export function createApp({
     res.set("Cache-Control", "no-store");
     next();
   });
+  app.get("/healthz", (req, res) => res.json({ ok: true }));
+  app.use("/api", (req, res, next) => {
+    if (req.get("Sec-Fetch-Site") === "cross-site")
+      return failure(res, 403, "Pyyntö estettiin.");
+    next();
+  });
+  app.use("/api", authenticate(identity));
+  if (store) app.use("/api/favorites", favoritesRouter(store));
   app.get("/api/recommendations/status", (req, res) => {
     res.json({ configured: Boolean(generate) });
   });
@@ -147,6 +160,10 @@ export function createApp({
       }
     },
   );
+  app.use("/api", (req, res) =>
+    res.status(404).json({ error: "Tuntematon rajapinta." }),
+  );
+  if (staticDir) app.use(express.static(staticDir));
   app.use((error, req, res, next) => {
     if (error.status === 413)
       return failure(res, 413, "Pyyntö on liian pitkä.");
