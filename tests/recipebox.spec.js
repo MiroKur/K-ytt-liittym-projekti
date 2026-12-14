@@ -69,10 +69,8 @@ test("haku, reseptitiedot, suosikin pysyvyys ja poisto", async ({ page }) => {
     page.getByRole("heading", { name: "Suosikit", exact: true }),
   ).toBeVisible();
   expect(
-    await page.evaluate(
-      () => JSON.parse(localStorage.getItem("recipebox.favorites.v1")).length,
-    ),
-  ).toBe(1);
+    await page.evaluate(() => localStorage.getItem("recipebox.favorites.v1")),
+  ).toBeNull();
   await page
     .getByRole("button", { name: "Poista suosikeista: Test Chicken" })
     .click();
@@ -147,7 +145,7 @@ test("vioittunut localStorage ja puuttuva kuva eivät kaada sovellusta", async (
     page.getByRole("button", { name: "Poista suosikeista: Test Chicken" }),
   ).toBeVisible();
 });
-test("estetty tallennus säilyttää suosikin muistissa ja varoittaa", async ({
+test("estetty localStorage-kirjoitus ei estä palvelintallennusta", async ({
   page,
 }) => {
   await page.evaluate(() => {
@@ -159,9 +157,10 @@ test("estetty tallennus säilyttää suosikin muistissa ja varoittaa", async ({
   await page
     .getByRole("button", { name: "Lisää suosikkeihin: Test Chicken" })
     .click();
-  await expect(page.getByRole("alert")).toContainText(
-    "vain tämän käyttökerran",
-  );
+  await expect(
+    page.getByRole("button", { name: /Poista suosikeista/ }),
+  ).toBeVisible();
+  await page.reload();
   await page.getByRole("link", { name: /Suosikit/ }).click();
   await expect(
     page.getByRole("heading", { name: "Test Chicken" }),

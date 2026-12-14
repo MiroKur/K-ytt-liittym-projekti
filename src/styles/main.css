@@ -726,3 +726,19 @@ footer {
     scroll-behavior: auto !important;
   }
 }
+
+.backup {
+  max-width: 850px;
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-bottom: 28px;
+}
+.backup h2 {
+  font-size: 1.3rem;
+  margin-bottom: 10px;
+}
+.backup button {
+  margin-top: 6px;
+}

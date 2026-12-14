@@ -22,13 +22,20 @@ const ideas = [
   },
 ];
 const text = JSON.stringify({ ideas });
-const valid = { craving: "  lämmintä  ", minutes: 30 };
+const valid = {
+  craving: "  lämmintä  ",
+  minutes: 30,
+  ingredients: "porkkana, pavut, chili",
+  diet: "kasvis",
+  wishes: "mieto",
+};
 
 async function api(t, options) {
-  const server = createApp({ findMeals: async () => [], ...options }).listen(
-    0,
-    "127.0.0.1",
-  );
+  const server = createApp({
+    identity: () => ({ id: "test" }),
+    findMeals: async () => [],
+    ...options,
+  }).listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
   const url =
@@ -75,7 +82,7 @@ test("Vertex-asiakas saa projektin, sijainnin ja kolmen idean skeeman ilman API-
 test("kolme perusteltua ideaa, vain TheMealDB:n vahvistama resepti linkitetään", async (t) => {
   const { post } = await api(t, {
     generate: async (input) => {
-      assert.deepEqual(input, { craving: "lämmintä", minutes: 30 });
+      assert.deepEqual(input, { ...valid, craving: "lämmintä" });
       return text;
     },
     findMeals: async (name) => {

@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!index.html
+!vite.config.js
+!src/
+!src/**
+!server/
+!server/**
+**/.env*
+**/*.pem
+**/*.sqlite3*
+**/*credentials*.json
