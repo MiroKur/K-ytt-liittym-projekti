@@ -4,6 +4,7 @@ export default function FavoriteButton({ meal, favorites }) {
     <button
       type="button"
       className={`favorite ${saved ? "saved" : ""}`}
+      disabled={!favorites.ready || favorites.busy}
       aria-pressed={saved}
       aria-label={`${saved ? "Poista suosikeista" : "Lisää suosikkeihin"}: ${meal.name}`}
       onClick={() => favorites.toggle(meal)}

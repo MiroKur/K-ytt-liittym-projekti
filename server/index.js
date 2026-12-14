@@ -1,10 +1,17 @@
+import { fileURLToPath } from "node:url";
 import { createApp } from "./app.js";
 import { createGenerator } from "./gemini.js";
+import { configure } from "./storage.js";
 
-createApp({ generate: createGenerator(process.env) }).listen(
-  3001,
-  "127.0.0.1",
-  () => {
-    console.log("RecipeBox API http://127.0.0.1:3001");
-  },
-);
+const { store, identity } = configure(process.env);
+const app = createApp({
+  store,
+  identity,
+  generate: createGenerator(process.env),
+  staticDir: fileURLToPath(new URL("../dist/", import.meta.url)),
+});
+const port = Number(process.env.PORT || 3001);
+const server = app.listen(port, "0.0.0.0", () => {
+  console.log("RecipeBox portti", server.address().port);
+});
+process.once("SIGTERM", () => server.close(() => store.close()));

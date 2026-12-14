@@ -3,5 +3,17 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   base: "./",
-  server: { proxy: { "/api/recommendations": "http://127.0.0.1:3001" } },
+  server: {
+    fs: {
+      deny: [
+        ".env",
+        ".env.*",
+        "*.{crt,pem}",
+        "**/.git/**",
+        "**/data/**",
+        "**/*.sqlite3*",
+      ],
+    },
+    proxy: { "/api": "http://127.0.0.1:3001" },
+  },
 });
