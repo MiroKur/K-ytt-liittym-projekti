@@ -16,7 +16,7 @@ import {
   reauthenticateWithCredential,
   EmailAuthProvider,
   linkWithPopup,
-  linkWithCredential,
+  updatePassword,
   reauthenticateWithPopup,
   browserSessionPersistence,
   onAuthStateChanged,
@@ -196,7 +196,11 @@ export async function linkAccount(password) {
     await linkWithPopup(user, google);
   } else {
     await reauthenticateWithPopup(user, google);
-    await linkWithCredential(user, credential);
+    // A password change revokes older sessions, including the popup's token.
+    await updatePassword(user, password);
+    if (auth.currentUser?.uid !== user.uid) return;
+    generation++;
+    await reauthenticateWithCredential(user, credential);
   }
   await user.reload();
   await refresh();

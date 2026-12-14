@@ -333,6 +333,7 @@ test("Rekisteröinti, vahvistus, Google-linkitys ja anonyymi istunto", async (t)
   await click("Vahvista ja yhdistä");
   const popup = await popupPromise;
   popup.setDefaultTimeout(15000);
+  await popup.waitForLoadState("load");
   await popup.locator("#add-account-button").click();
   await popup.locator("#autogen-button").click();
   const googleEmail = await popup.locator("#email-input").inputValue();
@@ -345,6 +346,7 @@ test("Rekisteröinti, vahvistus, Google-linkitys ja anonyymi istunto", async (t)
   const next = page.waitForEvent("popup");
   await click("Jatka Google-tilillä");
   const google = await next;
+  await google.waitForLoadState("load");
   await google.getByText(googleEmail, { exact: true }).click();
   await expect(page.getByText("Käyttäjä", { exact: true })).toBeVisible({
     timeout: 12000,
@@ -360,5 +362,57 @@ test("Rekisteröinti, vahvistus, Google-linkitys ja anonyymi istunto", async (t)
         .doc(profileId(user.uid))
         .get()
     ).exists,
+  );
+});
+
+test("Google-tilille lisätään salasana saman UID:n alle ja pyydetään palautus", async (t) => {
+  await start();
+  t.after(stop);
+  const browser = await chromium.launch({
+    executablePath: process.env.RECIPEBOX_CHROMIUM_EXECUTABLE || undefined,
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    ignoreHTTPSErrors: process.env.EMULATOR_PROXY_TLS === "true",
+  });
+  page.setDefaultTimeout(20000);
+  await page.context().route("https://www.themealdb.com/**", (r) => r.abort());
+  await page.goto(url);
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const popup = page.waitForEvent("popup");
+  await click("Jatka Google-tilillä");
+  const google = await popup;
+  await google.waitForLoadState("load");
+  await google.locator("#add-account-button").click();
+  await google.locator("#autogen-button").click();
+  const email = await google.locator("#email-input").inputValue();
+  await google.locator("#sign-in").click();
+  await page.getByText("Lisää salasanakirjautuminen").click();
+  const { uid } = await auth.getUserByEmail(email);
+  await page.locator("[name=secret]").fill(randomUUID());
+  const reauth = page.waitForEvent("popup");
+  await click("Vahvista ja yhdistä");
+  const confirmation = await reauth;
+  await confirmation.waitForLoadState("load");
+  await confirmation.getByText(email, { exact: true }).click();
+  await expect(page.getByText("Google ja sähköposti yhdistetty")).toBeVisible({
+    timeout: 15000,
+  });
+  assert.equal((await auth.getUser(uid)).providerData.length, 2);
+  await click("Kirjaudu ulos");
+  await click("Unohditko salasanan?");
+  await page.locator("#email").fill(email);
+  await click("Palauta salasana");
+  await expect(page.getByText(/Jos tili löytyy/)).toBeVisible();
+  const data = await (
+    await fetch(
+      "http://127.0.0.1:9099/emulator/v1/projects/demo-recipebox/oobCodes",
+    )
+  ).json();
+  assert.ok(
+    data.oobCodes.some(
+      (c) => c.email === email && c.requestType === "PASSWORD_RESET",
+    ),
   );
 });
