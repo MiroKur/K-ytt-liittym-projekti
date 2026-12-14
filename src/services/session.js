@@ -16,7 +16,7 @@ import {
   reauthenticateWithCredential,
   EmailAuthProvider,
   linkWithPopup,
-  linkWithCredential,
+  updatePassword,
   reauthenticateWithPopup,
   browserSessionPersistence,
   onAuthStateChanged,
@@ -196,7 +196,7 @@ export async function linkAccount(password) {
     await linkWithPopup(user, google);
   } else {
     await reauthenticateWithPopup(user, google);
-    await linkWithCredential(user, credential);
+    await updatePassword(user, password);
   }
   await user.reload();
   await refresh();

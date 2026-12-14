@@ -1,6 +1,6 @@
 # V2.1 – neljä roolia ja App Check
 
-Paikallinen tuotantokoonti, 25 yksikkötestiä, 20 Chromium-regressiota ja kuusi Firebase-integraatiotestiä läpäisivät. Auth-emulaattori simuloi Google-valintaa ja sähköpostin vahvistusta. Google-ikkunan gapi-kirjasto tarvitsee verkkoyhteyden. Paikallinen testiselain käytti välityspalvelimen vuoksi EMULATOR_PROXY_TLS=true-asetusta. App Check -tunnisteet simuloitiin. Tarkista erikseen tuotannon palautusviesti, reCAPTCHA, Google OAuth, laskutus ja pilvitallennus.
+Paikallinen tuotantokoonti, 25 yksikkötestiä, 20 Chromium-regressiota ja seitsemän Firebase-integraatiotestiä läpäisivät. Auth-emulaattori simuloi Google-valintaa ja sähköpostin vahvistusta. Google-ikkunan gapi-kirjasto tarvitsee verkkoyhteyden. Paikallinen testiselain käytti välityspalvelimen vuoksi EMULATOR_PROXY_TLS=true-asetusta. App Check -tunnisteet simuloitiin. Tarkista erikseen tuotannon palautusviesti, reCAPTCHA, Google OAuth, laskutus ja pilvitallennus.
 
 ## Aiempi tarkistus
 
