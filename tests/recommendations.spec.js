@@ -48,6 +48,10 @@ test("mobiilissa kolme ideaa, vahvistettu resepti ja paluu ilman uutta mallikuts
   await page.getByLabel("Muita toiveita?").fill("Edullista");
   await page.getByRole("button", { name: /Ehdota/ }).click();
   await expect(page.getByRole("article")).toHaveCount(3);
+  await expect(
+    page.getByRole("heading", { name: "Kolme ruokaideaa" }),
+  ).toBeFocused();
+  await expect(page.getByRole("article").first()).toBeInViewport();
   await expect(page.getByText(/allergioita/)).toBeVisible();
   await expect(page.getByRole("article").getByRole("link")).toHaveCount(1);
   expect(

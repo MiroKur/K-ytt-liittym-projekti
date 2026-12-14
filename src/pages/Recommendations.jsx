@@ -63,7 +63,9 @@ export default function Recommendations({ session, onUpdate }) {
 
   useEffect(() => {
     if (items && !loading && !error && status.status !== "loading") {
-      document.getElementById("ideas-heading")?.focus();
+      const heading = document.getElementById("ideas-heading");
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: "start" });
     }
   }, [items, loading, error, status.status]);
 
