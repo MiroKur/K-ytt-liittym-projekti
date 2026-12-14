@@ -13,6 +13,7 @@ export default function Navigation({ count }) {
           <NavLink to="/" end>
             Reseptit
           </NavLink>
+          <NavLink to="/recommendations">Ruokaideat</NavLink>
           <NavLink to="/favorites">
             Suosikit <span className="count">{count}</span>
           </NavLink>

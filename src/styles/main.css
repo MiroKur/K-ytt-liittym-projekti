@@ -704,6 +704,22 @@ footer {
     padding: 24px 12px;
   }
 }
+@media (max-width: 680px) {
+  .header-inner {
+    flex-direction: column;
+    padding: 14px 12px 10px;
+    gap: 10px;
+  }
+  nav {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  nav a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

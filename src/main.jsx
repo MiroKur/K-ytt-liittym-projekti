@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { HashRouter, Routes, Route, useLocation, Link } from "react-router-dom";
 import Navigation from "./components/Navigation";
+import Recommendations from "./pages/Recommendations";
 import Home from "./pages/Home";
 import Favorites from "./pages/Favorites";
 import RecipeDetails from "./pages/RecipeDetails";
@@ -9,6 +10,7 @@ import { useFavorites } from "./hooks/useFavorites";
 import "./styles/main.css";
 function App() {
   const favorites = useFavorites();
+  const [ideas, setIdeas] = React.useState({});
   const { pathname } = useLocation();
   useEffect(() => {
     document.getElementById("main-content")?.focus();
@@ -37,6 +39,10 @@ function App() {
           </div>
         )}
         <Routes>
+          <Route
+            path="/recommendations"
+            element={<Recommendations session={ideas} onUpdate={setIdeas} />}
+          />
           <Route path="/" element={<Home favorites={favorites} />} />
           <Route
             path="/favorites"

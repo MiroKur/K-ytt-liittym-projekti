@@ -2,7 +2,7 @@
 
 SAMK käyttöliittymäprojekti kurssin repo. Tekijä: Miro Kuronen. Yksilöprojekti, palautuspäivä 14.12.2026.
 
-RecipeBox on suomenkielinen, responsiivinen ruokareseptisovellus. Ensimmäinen toteutus sisältää nimihaku-, kategoriaselaus-, reseptitieto- ja suosikkitoiminnot. Reseptisisältö tulee TheMealDB:stä englanniksi. Nimihaku käyttää englanninkielisiä reseptinimiä.
+RecipeBox on suomenkielinen, responsiivinen ruokareseptisovellus. Voit hakea reseptejä, selata kategorioita, tallentaa suosikkeja ja pyytää Geminiltä ruokaideoita. Reseptisisältö tulee TheMealDB:stä englanniksi. Nimihaku käyttää englanninkielisiä reseptinimiä.
 
 ## Ominaisuudet
 
@@ -11,47 +11,74 @@ RecipeBox on suomenkielinen, responsiivinen ruokareseptisovellus. Ensimmäinen t
 - Suosikkien lisäys, poisto ja pysyvyys samalla selaimella. Tallennusvirhe ei estä käyttöä.
 - Lataus-, tyhjä- ja virhetilat sekä uudelleenyritys. Vanha verkkovastaus ei korvaa uutta hakua.
 - Suomenkielinen navigaatio, näppäimistökäyttö, näkyvät kohdistukset ja suosikkien saavutettava tilailmoitus.
+- **Ruokaideat** avaa näkymän ”Mitä minun tekee mieli?”. Kirjoita ruokatoive ja halutessasi valmistusaika, ainesosat, ruokavalio sekä lisätoive. Saat kolme perusteltua ideaa. Avaa löytynyt TheMealDB-resepti sen nimellä ja palaa ehdotuksiin ilman uutta Gemini-kutsua.
 
-Ei kirjautumista, backend-palvelinta, omaa tietokantaa, AI-toimintoja, ostoslistaa tai viikkosuunnitelmaa.
+Ehdotukset ja lomake säilyvät Reactin muistissa sivun päivitykseen saakka. Tarkista reseptin ainesosat ja sopivuus itse, etenkin jos sinulla on allergioita. Vastaava TheMealDB-resepti voi erota ehdotuksesta.
 
 ## Asennus ja käynnistys
 
-Tarvitset Node.js 22.12+ (suositus Node 24 LTS) ja npm:n. Tässä työympäristössä Node 24.22.1, npm 11.9.0 ja Git 2.51.1.
+Tarvitset Node.js 22.12+ (suositus Node 24 LTS) ja npm:n. Kaikki komennot ajetaan projektin juuresta.
 
 ```bash
 git clone https://github.com/MiroKur/K-ytt-liittym-projekti.git
 cd K-ytt-liittym-projekti
-git switch feature/recipebox-polish
+git switch feature/gemini-recommendations
 npm ci
-npm run dev
 ```
 
-Avaa terminaalin näyttämä osoite, tavallisesti http://localhost:5173. Node toimii kehitystyökaluna; sovelluksella ei ole omaa backendia.
+### Gemini ja Vertex AI
+
+Tavallinen reseptihaku, kategoriat ja suosikit toimivat komennolla `npm run dev` myös ilman palvelinta tai Google-tunnuksia. Ruokaideat ilmoittaa puuttuvasta palvelusta tai määrityksestä.
+
+1. Valitse Google Cloud -projekti, jossa Vertex AI API ja laskutus ovat käytössä. Tilillä on oltava oikeus mallin käyttöön (esimerkiksi Vertex AI User) sekä kiintiöprojektin käyttöön.
+2. Kopioi [.env.example](.env.example) nimelle `.env` ja täytä `GOOGLE_CLOUD_PROJECT` projektitunnuksella. Tarkista, että malli on saatavilla valitussa sijainnissa. `GOOGLE_CLOUD_LOCATION` on oletuksena `global` ja `GEMINI_MODEL` on `gemini-3.5-flash`.
+3. Kirjaudu Google Cloud CLI:llä Application Default Credentials -mallin mukaisesti. Korvaa alla oleva `OMA_PROJEKTITUNNUS` samalla projektitunnuksella kuin .env-tiedostossa.
 
 ```bash
-npm run build
-npm run preview
+gcloud auth application-default login
+gcloud auth application-default set-quota-project OMA_PROJEKTITUNNUS
 ```
 
-Tuotantotiedostot syntyvät `dist/`-kansioon. HashRouter ja suhteellinen Vite `base` mahdollistavat staattisen alihakemistohostauksen ilman palvelimen reittiuudelleenkirjoituksia. Julkista demoa ei ole vielä julkaistu. Esimerkiksi GitHub Pages -julkaisussa rakenna `npm ci && npm run build` ja julkaise `dist/` Pagesin Actions-artifaktina; suhteellinen `base: "./"` ja hash-reitit toimivat myös repositorion alihakemistossa. Valitse Pagesin lähteeksi GitHub Actions. Tarkista TheMealDB:n käyttöehdot ennen laajempaa julkaisua. Pelkkä `npm run preview` on paikallinen tarkistus, ei tuotantopalvelin.
+Käynnistä Express ensimmäisessä terminaalissa komennolla `npm run server` ja Vite toisessa komennolla `npm run dev`. Avaa Viten näyttämä osoite, yleensä http://localhost:5173/#/recommendations. Käynnistä Express uudelleen asetusten muuttamisen jälkeen. Vite välittää paikalliset ruokaideapyynnöt osoitteeseen `http://127.0.0.1:3001`. Sama välitys toimii paikallisesti myös komennoilla `npm run build` ja `npm run preview`. Pelkkä `dist/` ei sisällä palvelinta.
+
+Palvelin käyttää `@google/genai`-kirjastoa ja ADC-tunnuksia. Säilytä tunnukset selaimen ja versionhallinnan ulkopuolella. Älä käytä Google-asetuksissa `VITE_`-etuliitettä. Lomakkeen lähetys välittää toiveet Vertex AI:lle ja voi aiheuttaa kustannuksia. TheMealDB saa hakusanaksi mallin ehdottaman englanninkielisen ruokalajin nimen.
+
+### Ruokaideoiden rajapinta
+
+`GET /api/recommendations/status` kertoo, onko projektitunnus määritetty. Se ei tee mallikutsua eikä tarkista ADC-oikeuksia. `POST /api/recommendations` ottaa vastaan JSON-objektin.
+
+```json
+{
+  "craving": "Tulista kasvisruokaa",
+  "minutes": 30,
+  "ingredients": "chili, tomaatti ja valkosipuli",
+  "diet": "kasvis",
+  "wishes": "Kaikki yhdellä pannulla"
+}
+```
+
+Vain `craving` on pakollinen (1–120 merkkiä). Aikaraja on 1–240 kokonaisminuuttia. Ainesosien enimmäispituus on 400, ruokavalion 80 ja lisätoiveen 300 merkkiä. Pyynnön koko on enintään 8 kt. Paikallinen palvelin hyväksyy yhteensä kuusi mallikutsua liukuvan minuutin aikana ja kaksi samanaikaisesti. Rajat ovat prosessikohtaisia. Gemini-kutsun aikaraja on 25 sekuntia ja rinnakkaisten reseptihakujen 5 sekuntia.
+
+Palvelin validoi mallin JSON-vastauksen ja palauttaa kolme ehdotusta taulukossa `recommendations`. Jokaisessa on `title`, `reason` ja `recipe`. Linkin tunniste ja nimi tulevat TheMealDB:n nimihaun osumasta. Ilman osumaa `recipe` on `null`. Haun häiriössä mukana on lisäksi `lookupFailed: true`. Nimivertailu ei takaa ruokavalion sopivuutta. Virhevastaus sisältää suomenkielisen `error`-kentän.
 
 ## Rakenne
 
 ```text
 src/
   components/    Navigaatio, haku, kategoriat, kortit, kuvat ja tilaviestit
-  pages/         Home, RecipeDetails ja Favorites
+  pages/         Home, Recommendations, RecipeDetails ja Favorites
   services/      TheMealDB-kutsut ja vastausten normalisointi
   hooks/         Suosikit ja peruttavat verkkopyynnöt
   styles/        Responsiivinen CSS
   main.jsx       React-juuri ja reititys
-tests/           Playwright-käyttäjäpolut vakioiduilla vastauksilla
+server/          Express-rajapinta, Gemini ja TheMealDB-osumien tarkistus
+tests/           Node-testit ja Playwright-käyttäjäpolut
 docs/            Alkuperäinen projektisuunnitelma ja toteutuksen seuranta
 ```
 
 ## API ja tallennus
 
-Palvelumoduuli `src/services/mealdb.js` käyttää virallisia V1-päätepisteitä `search.php?s=`, `categories.php`, `filter.php?c=` ja `lookup.php?i=`. Julkinen kehitys-/opetusavain `1` ei ole salaisuus. Sovellukseen ei tarvita `.env`-tiedostoa. Salaisia avaimia ei tule koskaan lisätä selaimeen päätyvään koodiin.
+Palvelumoduuli `src/services/mealdb.js` käyttää virallisia V1-päätepisteitä `search.php?s=`, `categories.php`, `filter.php?c=` ja `lookup.php?i=`. Julkinen kehitys-/opetusavain `1` ei ole salaisuus. TheMealDB-kutsuihin ei tarvita `.env`-tiedostoa. Salaisia avaimia ei tule koskaan lisätä selaimeen päätyvään koodiin.
 
 API:n ehdot ja jatkojulkaisun tarkistus: [docs/API.md](docs/API.md). Datalähde näytetään myös käyttöliittymän alatunnisteessa. Hakua ei lähetetä jokaisella näppäinpainalluksella.
 
@@ -69,7 +96,7 @@ npx playwright install-deps chromium firefox
 npm run test:ui
 ```
 
-Testit käynnistävät Viten itse ja käyttävät vakioituja API-vastauksia. Ne kattavat pääpolun, tallennuksen, virhetilanteet, nopeat haut, näppäimistöhaun ja 390/768/1440 px näkymät. Oikea API on tarkistettava lisäksi erikseen. Toteutuneet testitulokset ja rajaukset: [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
+Node-testit käynnistävät rajapinnan tilapäiseen porttiin. Playwright käynnistää Viten. Testit käyttävät vakioituja vastauksia, joten Google-tunnuksia tai maksullisia mallikutsuja ei tarvita. Uudet testit kattavat syöterajat, tilakyselyn, mallivastauksen, virhetilat, kutsurajat, reseptien yhdistämisen ja näkymän mobiilikäytön. Ne kattavat pääpolun, tallennuksen, virhetilanteet, nopeat haut, näppäimistöhaun ja 390/768/1440 px näkymät. Oikea API on tarkistettava lisäksi erikseen. Aiemman MVP:n tulokset ja rajaukset löytyvät raportista [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
 
 ## Projektin linkit ja kurssitehtävät
 
