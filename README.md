@@ -1,6 +1,6 @@
 # RecipeBox V2.1 – kirjautuminen ja henkilökohtaiset suosikit
 
-**Jatkokehitysversio.** V2.0 on esittelyvideon ja [alkuperäisen loppuraportin](docs/FINAL_REPORT.md) kurssiversio. V2.1 tukee Firebase Authenticationin sähköposti-, Google- ja vierailijakirjautumista. Vanha pilvilinkki avaa V2.0:n. V2.1:n ensimmäinen Cloud Run -julkaisu käynnistettiin hyväksytystä main-commitista `c1723a3414806c946082bbe0474a9aea0616c6d2` CI-uusinnan onnistuttua. [Julkaisutiedot](docs/DEPLOYMENT.md) ja [testitulokset](docs/TESTING.md). Palvelun valmistuminen, osoite ja tuotantotestit vahvistetaan erikseen.
+**Jatkokehitysversio.** V2.0 on esittelyvideon ja [alkuperäisen loppuraportin](docs/FINAL_REPORT.md) kurssiversio. V2.1 tukee Firebase Authenticationin sähköposti-, Google- ja vierailijakirjautumista. Vanha pilvilinkki avaa V2.0:n. V2.1:n ensimmäinen Cloud Run -julkaisu käynnistettiin hyväksytystä main-commitista `c1723a3414806c946082bbe0474a9aea0616c6d2` CI-uusinnan onnistuttua. [Julkaisutiedot](docs/DEPLOYMENT.md) ja [testitulokset](docs/TESTING.md). **[Avaa RecipeBox V2.1 – kirjautumissivu](https://recipebox-v21-1010930032595.europe-north1.run.app/)**. Tekijän tuotantokuvakaappaus vahvistaa kirjautumissivun avautumisen. Kirjautumisen, App Checkin, Geminin, Firestoren ja kiintiöiden varsinaiset tuotantotestit sekä revision tunniste ovat vielä vahvistamatta.
 
 <img src="docs/screenshots/v21/login.png" width="270" alt="RecipeBoxin kirjautumissivu ja tieto kurssin yhteisestä kiintiöstä">
 
