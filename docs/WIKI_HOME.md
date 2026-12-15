@@ -1,8 +1,10 @@
-# RecipeBox V2
+# RecipeBox V2.1
 
 Miro Kuronen · SAMK · Käyttöliittymäprojekti · AIC24SP · 14.12.2026
 
-[Katso esittely](https://youtu.be/NQdUlcBF9I0) tai [avaa sovellus](https://recipebox-v2-1010930032595.europe-north1.run.app/) sallitulla Google-tilillä. [README](https://github.com/MiroKur/K-ytt-liittym-projekti#readme) sisältää paikallisen käynnistyksen.
+**[Avaa V2.1-kirjautumissivu](https://recipebox-v21-1010930032595.europe-north1.run.app/)** (sivun avautuminen vahvistettu, tuotannon toimintotestit kesken). [Kirjautuminen](https://github.com/MiroKur/K-ytt-liittym-projekti/blob/main/docs/AUTHENTICATION.md) · [AI-kiintiöt](https://github.com/MiroKur/K-ytt-liittym-projekti/blob/main/docs/AI_QUOTAS.md).
+
+[Katso V2.0-esittely](https://youtu.be/NQdUlcBF9I0) tai [avaa alkuperäinen V2.0](https://recipebox-v2-1010930032595.europe-north1.run.app/) sallitulla Google-tilillä. [README](https://github.com/MiroKur/K-ytt-liittym-projekti#readme) sisältää paikallisen käynnistyksen.
 
 ## Dokumentaatio
 
